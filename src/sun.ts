@@ -13,8 +13,9 @@ export function sunTimes(d: Date, r: RegionOrNone): { rise: Date; set: Date } {
   const Jt = 2451545 + Js + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
   const dec = Math.asin(Math.sin(L * rad) * Math.sin(23.44 * rad));
   const w =
-    Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec))) /
-    rad;
+    Math.acos(
+      (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec)),
+    ) / rad;
   // + 12 時間は、この式の n が正午から数えるため
   const toDate = (j: number) => new Date((j - 2440587.5) * 86_400_000 + 43_200_000);
   return { rise: toDate(Jt - w / 360), set: toDate(Jt + w / 360) };
