@@ -1,6 +1,7 @@
 // Worker の入口。静的ファイル (ASSETS) と /api/ を分ける。
 // /api/ の決まり:
 //   - GET 以外は Origin が env.ORIGIN と同じときだけ受ける (ほかのサイトからの書き込みを止める。Cookie は SameSite=Strict)
+//   - 星 (ログインなし) は Origin の検査のあと、ログインより前に src/worker/stars.ts へ
 //   - ログインとログアウトとアカウントの削除はここで扱い、ほかは src/worker/api.ts に、セッションから決めた利用者 ID を渡す
 //   - 失敗の中身は外に出さない。ログには固定の文だけ (本文や利用者の情報を残さない)
 import { handleApi, json, readJson } from "./api";
@@ -8,6 +9,7 @@ import { loginOptions, loginVerify, registerOptions, registerVerify } from "./au
 import { Store, type DbEnv } from "./db";
 import { harden } from "./security";
 import { clearCookie, currentUser, endSession, startSession } from "./session";
+import { handleStars } from "./stars";
 import { z } from "zod";
 
 export interface Env extends DbEnv {
@@ -33,6 +35,8 @@ export async function route(req: Request, env: Env, now: number): Promise<Respon
   if (req.method !== "GET" && req.headers.get("Origin") !== env.ORIGIN)
     return json({ error: "origin が違う" }, 403);
   const store = new Store(env);
+  const s = await handleStars(req, path, store, now);
+  if (s) return s;
 
   if (req.method === "POST" && path === "auth/register/options") {
     const p = Begin.safeParse(await readJson(req));

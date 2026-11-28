@@ -229,3 +229,23 @@ describe("服とコーデ", () => {
     }
   });
 });
+
+describe("星 (stars)", () => {
+  test("sky は owner (合言葉の SHA-256) を返さない", async () => {
+    const { s } = await setup();
+    await s.hello("owner-hash-abc", "star-1", "関東", NOW);
+    await s.setWord("owner-hash-abc", "こんばんは", NOW);
+    const sky = await s.sky(NOW);
+    expect(sky.stars).toEqual([{ id: "star-1", region: "関東", word: "こんばんは", arrivedAt: NOW }]);
+    expect(JSON.stringify(sky)).not.toContain("owner-hash-abc");
+  });
+
+  test("countActions は since ちょうどの記録を数え、1 ms 前は数えない", async () => {
+    const { s } = await setup();
+    await s.recordAction("h1", "word", NOW - 1);
+    await s.recordAction("h1", "word", NOW);
+    expect(await s.countActions("h1", "word", NOW)).toBe(1);
+    expect(await s.countActions(null, "word", NOW)).toBe(1);
+    expect(await s.countActions("h1", "word", NOW - 1)).toBe(2);
+  });
+});
