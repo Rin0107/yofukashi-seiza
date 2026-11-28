@@ -68,3 +68,24 @@ export const api = {
   addOutfit: (o: Omit<Outfit, "id">) => call("outfits", Created, { method: "POST", body: o }),
   photoUrl: (id: string) => `/api/clothes/${encodeURIComponent(id)}/photo`,
 };
+
+export const SkyStarSchema = z.object({
+  id: z.string(),
+  region: z.string(),
+  word: z.string().nullable(),
+  arrivedAt: z.number(),
+});
+export type SkyStar = z.infer<typeof SkyStarSchema>;
+
+/** 星 (ログインなし)。合言葉は端末の src/device.ts の starKey()。 */
+export const stars = {
+  hello: (key: string, region: string, terms: number) =>
+    call("hello", z.object({ id: z.string(), arrivedAt: z.number(), region: z.string() }), {
+      method: "POST",
+      body: { key, region, terms },
+    }),
+  sky: () => call("sky", z.object({ count: z.number().int(), stars: z.array(SkyStarSchema) })),
+  setWord: (key: string, word: string, terms: number) =>
+    call("word", Ok, { method: "PUT", body: { key, word, terms } }),
+  clearWord: (key: string) => call("word", Ok, { method: "DELETE", body: { key } }),
+};
