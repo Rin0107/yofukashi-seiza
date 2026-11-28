@@ -1,6 +1,7 @@
 // D1 に触れてよいのはこのファイルだけ (scripts/db-guard.mjs が CI で止める)。守りの部分 (wakuwaku guard で書き換え禁止)。
 // 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
 // 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
+// 星 (stars) はログインなし。利用者をまたいで読むのは sky だけで、owner は返さない (持ち主の許可 2026-11-28)。
 
 export interface DbEnv {
   DB: D1Database;
@@ -8,6 +9,17 @@ export interface DbEnv {
 
 /** 1 人が持てる量の上限 (無料枠と、壊れたクライアントからサーバーを守る)。 */
 export const LIMITS = { clothes: 500, outfits: 5000, itemsPerOutfit: 12 } as const;
+
+/** 星の期限と上限。星は 10 分見ていなければ消え、一言は 3 時間で消える。 */
+export const SKY = { starTtlMs: 10 * 60_000, wordTtlMs: 180 * 60_000, skyMax: 150, starsMax: 5000 } as const;
+
+/** 空に見える星。owner (合言葉の SHA-256) は入れない。 */
+export interface SkyStar {
+  id: string;
+  region: string;
+  word: string | null;
+  arrivedAt: number;
+}
 
 export interface Passkey {
   userId: string;
@@ -324,6 +336,103 @@ export class Store {
       photo: toBytes(r.photo),
       photoType: r.photo_type,
     }));
+  }
+
+  // ---- 星 (ログインなし。owner は端末の合言葉の SHA-256) ----
+
+  /** 自分の星を灯す。生きていれば同じ星のまま見た時刻を進め、古ければ作り直す。空がいっぱいなら null。 */
+  async hello(
+    owner: string,
+    id: string,
+    region: string,
+    now: number,
+  ): Promise<{ id: string; arrivedAt: number; isNew: boolean } | null> {
+    const alive = now - SKY.starTtlMs;
+    const row = await this.#db
+      .prepare("SELECT id, arrived_at, seen_at FROM stars WHERE owner = ?")
+      .bind(owner)
+      .first<{ id: string; arrived_at: number; seen_at: number }>();
+    if (row !== null && row.seen_at > alive) {
+      await this.#db
+        .prepare("UPDATE stars SET region = ?, seen_at = ? WHERE owner = ?")
+        .bind(region, now, owner)
+        .run();
+      return { id: row.id, arrivedAt: row.arrived_at, isNew: false };
+    }
+    if (row !== null) await this.#db.prepare("DELETE FROM stars WHERE owner = ?").bind(owner).run();
+    const n = await this.#db
+      .prepare("SELECT count(*) AS n FROM stars WHERE seen_at > ?")
+      .bind(alive)
+      .first<{ n: number }>();
+    if ((n as { n: number }).n >= SKY.starsMax) return null;
+    await this.#db
+      .prepare("INSERT INTO stars VALUES (?, ?, ?, NULL, NULL, ?, ?)")
+      .bind(id, owner, region, now, now)
+      .run();
+    return { id, arrivedAt: now, isNew: true };
+  }
+
+  /** 生きている自分の星の一言を入れ替える。星がなければ false。 */
+  async setWord(owner: string, word: string, now: number): Promise<boolean> {
+    const r = await this.#db
+      .prepare("UPDATE stars SET word = ?, word_at = ? WHERE owner = ? AND seen_at > ?")
+      .bind(word, now, owner, now - SKY.starTtlMs)
+      .run();
+    return r.meta.changes === 1;
+  }
+
+  async clearWord(owner: string): Promise<boolean> {
+    const r = await this.#db
+      .prepare("UPDATE stars SET word = NULL, word_at = NULL WHERE owner = ?")
+      .bind(owner)
+      .run();
+    return r.meta.changes === 1;
+  }
+
+  /** 空。期限の切れた星と一言を先に消す。owner は返さない。 */
+  async sky(now: number): Promise<{ count: number; stars: SkyStar[] }> {
+    await this.#db.batch([
+      this.#db.prepare("DELETE FROM stars WHERE seen_at <= ?").bind(now - SKY.starTtlMs),
+      this.#db
+        .prepare("UPDATE stars SET word = NULL, word_at = NULL WHERE word_at <= ?")
+        .bind(now - SKY.wordTtlMs),
+    ]);
+    const n = await this.#db.prepare("SELECT count(*) AS n FROM stars").first<{ n: number }>();
+    const { results } = await this.#db
+      .prepare(
+        "SELECT id, region, word, arrived_at FROM stars ORDER BY (word IS NULL), arrived_at DESC LIMIT ?",
+      )
+      .bind(SKY.skyMax)
+      .all<{ id: string; region: string; word: string | null; arrived_at: number }>();
+    return {
+      count: (n as { n: number }).n,
+      stars: results.map((r) => ({ id: r.id, region: r.region, word: r.word, arrivedAt: r.arrived_at })),
+    };
+  }
+
+  /** 送った回数の記録。1 時間より古い記録は消す。 */
+  async recordAction(owner: string, action: string, now: number) {
+    await this.#db.batch([
+      this.#db.prepare("DELETE FROM star_actions WHERE created_at < ?").bind(now - 3_600_000),
+      this.#db
+        .prepare("INSERT INTO star_actions (owner, action, created_at) VALUES (?, ?, ?)")
+        .bind(owner, action, now),
+    ]);
+  }
+
+  /** since 以後の回数。owner が null なら全員。 */
+  async countActions(owner: string | null, action: string, since: number): Promise<number> {
+    const q =
+      owner === null
+        ? this.#db
+            .prepare("SELECT count(*) AS n FROM star_actions WHERE action = ? AND created_at >= ?")
+            .bind(action, since)
+        : this.#db
+            .prepare(
+              "SELECT count(*) AS n FROM star_actions WHERE owner = ? AND action = ? AND created_at >= ?",
+            )
+            .bind(owner, action, since);
+    return ((await q.first<{ n: number }>()) as { n: number }).n;
   }
 
   async #count(table: "clothes" | "outfits", userId: string): Promise<number> {
