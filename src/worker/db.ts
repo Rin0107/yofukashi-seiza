@@ -1,14 +1,8 @@
 // D1 に触れてよいのはこのファイルだけ (scripts/db-guard.mjs が CI で止める)。守りの部分 (wakuwaku guard で書き換え禁止)。
 // 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
 // 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
-// 星 (stars) はログインなし。利用者をまたいで星を返すのは sky だけで、owner は返さない (持ち主の許可 2026-11-28)。
-//   許可の記録: 持ち主の issue #6・#7 (2026-11-28)、migrations/0002_stars.sql の先頭、DATA.md の stars・star_actions の行。
-//   星で利用者をまたぐ操作は、次の 3 種類だけ (どれも owner を外に返さない):
-//   (1) sky: 生きている星の id・地方・一言・来た時刻を返す
-//   (2) 数だけの集計: hello の「生きている星の数」(starsMax の上限)・countActions(null, …) の「全員の回数」
-//   (3) 期限切れの掃除: sky の DELETE (10 分見ていない星)・UPDATE (3 時間たった一言)、recordAction の DELETE (1 時間より古い記録)
-//   owner は端末のランダムな合言葉の SHA-256 で、元の合言葉にも人にも戻せない。star_actions は owner・種類・時刻だけで 1 時間で消える。
-//   一言 (word) は他人に見える自由な文なので、短く (25 字まで、検査は呼ぶ API 側の zod)・3 時間で消える。名前・連絡先は書かないよう画面で案内する。
+// 星 (stars) はログインなし。利用者をまたいで読むのは sky だけで、owner は返さない (持ち主の許可 2026-11-28)。
+//   ほかに星の表全体にかかるのは、行を返さない数だけの集計 (hello・countActions(null, …)) と、期限切れの掃除 (sky・recordAction) だけ。
 
 export interface DbEnv {
   DB: D1Database;
@@ -367,15 +361,14 @@ export class Store {
       return { id: row.id, arrivedAt: row.arrived_at, isNew: false };
     }
     if (row !== null) await this.#db.prepare("DELETE FROM stars WHERE owner = ?").bind(owner).run();
-    const n = await this.#db
-      .prepare("SELECT count(*) AS n FROM stars WHERE seen_at > ?")
-      .bind(alive)
-      .first<{ n: number }>();
-    if ((n as { n: number }).n >= SKY.starsMax) return null;
-    await this.#db
-      .prepare("INSERT INTO stars VALUES (?, ?, ?, NULL, NULL, ?, ?)")
-      .bind(id, owner, region, now, now)
+    // 数えると入れるを 1 文にする (同時に来ても starsMax を超えない)
+    const r = await this.#db
+      .prepare(
+        "INSERT INTO stars SELECT ?, ?, ?, NULL, NULL, ?, ? WHERE (SELECT count(*) FROM stars WHERE seen_at > ?) < ?",
+      )
+      .bind(id, owner, region, now, now, alive, SKY.starsMax)
       .run();
+    if (r.meta.changes !== 1) return null;
     return { id, arrivedAt: now, isNew: true };
   }
 
