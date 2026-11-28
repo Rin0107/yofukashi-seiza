@@ -7,10 +7,12 @@
 - **コーデ** (outfit): ある日に着た服の組と、その日の最高/最低気温・湿度・降水量
 - **おすすめ**: 今日の天気から要る暖かさの合計を決め、手持ちの服から一番近い組を選ぶ (`src/recommend.ts`)
 - **似た日**: 平均気温 ±2℃・湿度 ±15% の過去のコーデ
+- **星 (ログインなし)** (star): 端末のランダムな合言葉 (43 字) ごとに 1 つ。サーバーは合言葉の SHA-256 (owner) だけを持つ。選んだ地方 (7 つか、選ばない)・一言。10 分見ていなければ消え、一言は 3 時間で消える (`src/worker/stars.ts`・`db.ts` の `SKY`)
 
 ## 層と依存の向き
 - Worker (`src/worker/`)
   - `index.ts` — 入口。`/api/` の外は静的ファイル (`ASSETS`)。`/api/` は Origin の検査 → ログイン → セッションから利用者 ID → `api.ts`
+  - `stars.ts` — 星の API (ログインなし)。Origin の検査のあと、ログインより前に呼ぶ。IP・位置・User-Agent は読まない
   - `api.ts` — 利用者の API (機能を足す場所)。`Store` の関数だけを呼ぶ
   - `db.ts` (守り) — D1 に触れる唯一の場所。全部 userId で絞る。件数の上限 (`LIMITS`)
   - `auth.ts` (守り) — パスキーの登録とログイン (@simplewebauthn/server)。問題は D1 に 5 分
@@ -39,6 +41,7 @@
 | GET/POST | `/api/outfits` | `?limit=` / `{wornOn, itemIds, tempMax, tempMin, humidity, precip}` |
 | DELETE | `/api/outfits/:id` | 消す |
 | GET | `/api/export` | 服 (写真つき) とコーデの JSON |
+| POST | `/api/hello` | 星を灯す (ログインなし)。`{key, region, terms}` → `{id, arrivedAt, region}`。1 時間に 120 回まで (429)、空がいっぱいなら 503。`Cache-Control: no-store` |
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
