@@ -10,3 +10,16 @@ main {
   margin: 0 auto;
   padding: 1rem;
 }
+.consent fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.consent label,
+.consent button {
+  min-height: 2.75rem;
+}
+.consent-docs {
+  display: flex;
+  gap: 0.5rem;
+}
