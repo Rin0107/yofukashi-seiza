@@ -4,10 +4,14 @@
 
 ## トークン
 `src/style.css` の `:root` に CSS 変数で置く。部品は生の値 (色・大きさ・余白) を書かず、変数だけを使う。
-- 色: <!-- 地・文字・強調・成功・失敗 (light と dark の両方。コントラストは WCAG AA 以上) -->
+- 色: 夜 #0b1026 (夜の空・manifest の background_color と theme_color・meta theme-color)・昼 #6fa8dc (昼の空)。上の文字は夜は #fff8e1、昼は #0b1026
 - 文字: <!-- 書体・大きさの段 (例: 0.875 / 1 / 1.25 / 1.5rem)・行の高さ -->
 - 余白: <!-- 段 (例: 0.25 / 0.5 / 1 / 2rem) -->
 - 角・影・動き: <!-- 角の丸み・影・動きの時間 (prefers-reduced-motion では動かさない) -->
+
+## 端末の切り欠き
+- 上の見出し (`.sky-header`) は `padding-top: calc(8px + env(safe-area-inset-top))`。status-bar-style は black-translucent のまま (空は画面いっぱい、文字だけ切り欠きの下)
+- 下に固定するもの (◎・知らせ・設定のシート) は `env(safe-area-inset-bottom)` の分だけ上げる
 
 ## 部品
 <!-- 部品の一覧 (名前・役目・使う場所)。同じ役目の部品を 2 つ作らない -->
