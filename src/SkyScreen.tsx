@@ -118,8 +118,9 @@ export function SkyScreen() {
   };
   const [mine] = useState(() => myRegion());
   const [now] = useState(() => Date.now());
-  const at = (p: Pt) =>
-    `translate(${wrapDelta(p.x - view.x, WORLD.w)}px, ${wrapDelta(p.y - view.y, WORLD.h)}px)`;
+  /** 星の場所 (画面の真ん中から、px)。 */
+  const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
+  const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
   const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
   return (
     <main>
@@ -178,7 +179,7 @@ export function SkyScreen() {
             arrivedAt={chosen.arrivedAt}
             now={now}
             word={chosen.word}
-            style={{ transform: at(pos[chosen.id] as Pt) }}
+            {...off(pos[chosen.id] as Pt)}
           />
         )}
       </div>

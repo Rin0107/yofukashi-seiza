@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, test } from "vitest";
-import { Bubble } from "../../src/Bubble";
+import { Bubble, keepInside } from "../../src/Bubble";
 import { advance, bubble, button, click, drag, render, setup, star, teardown } from "./plan/app-harness";
 
 afterEach(teardown);
@@ -47,10 +47,20 @@ test("Bubble: 一言があれば hello を付けず、そのまま出す (生の
   const el = document.createElement("div");
   document.body.appendChild(el);
   await act(async () =>
-    createRoot(el).render(<Bubble self={false} region="" arrivedAt={0} now={0} word="<b>x</b>" />),
+    createRoot(el).render(
+      <Bubble self={false} region="" arrivedAt={0} now={0} x={0} y={0} word="<b>x</b>" />,
+    ),
   );
-  expect(el.querySelector(".bubble-meta")?.textContent).toBe("どこか · いま");
+  expect(el.querySelector(".bubble-meta")?.textContent).toBe("どこか· いま⋯");
   const w = el.querySelector(".bubble-word") as HTMLElement;
   expect(w.textContent).toBe("<b>x</b>");
   expect(w.classList.contains("hello")).toBe(false);
+});
+
+test("keepInside: 画面の端では内側 (端から 16px) に寄せる。幅 0 はそのまま", () => {
+  expect(keepInside(500, 0, 360)).toBe(500);
+  expect(keepInside(0, 100, 360)).toBe(0);
+  expect(keepInside(500, 100, 360)).toBe(114);
+  expect(keepInside(-500, 100, 360)).toBe(-114);
+  expect(keepInside(500, 400, 360)).toBe(0);
 });

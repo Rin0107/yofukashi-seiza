@@ -90,17 +90,39 @@ main {
   left: 50%;
   top: 50%;
   translate: -50% calc(-100% - 14px);
-  max-width: 14rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.75rem;
+  width: max-content;
+  max-width: min(18em, calc(100vw - 32px));
+  padding: 8px 12px;
+  border-radius: 12px;
   background: #fff8e1;
   color: #0b1026;
   pointer-events: none;
 }
 .bubble-meta {
-  font-size: 0.75rem;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+  font-size: 0.75em;
+}
+.bubble-meta .more {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
 }
 .bubble-word {
-  margin: 0.25rem 0 0;
+  margin: 4px 0 0;
+  max-width: 14em;
+  text-wrap: balance;
+  line-break: strict;
+  word-break: keep-all;
   overflow-wrap: anywhere;
+}
+.bubble-word.hello {
+  opacity: 0.6;
+  font-size: 0.85em;
 }
