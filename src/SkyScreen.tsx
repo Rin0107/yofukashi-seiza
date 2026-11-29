@@ -233,7 +233,7 @@ export function SkyScreen() {
   });
   return (
     <main>
-      <header className="sky-header">
+      <header className="sky-header" aria-live="polite">
         {helloError !== null ? (
           <p role="alert">
             {helloError}{" "}

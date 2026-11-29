@@ -48,7 +48,7 @@ export function Bubble({ self, region, arrivedAt, now, word, x, y, onHide }: Bub
     el.style.transform = `translate(${keepInside(x, el.offsetWidth, window.innerWidth)}px, ${y}px)`;
   });
   return (
-    <div ref={ref} className="bubble" aria-label="ひとこと">
+    <div ref={ref} className="bubble" aria-label="ひとこと" aria-live="polite">
       <div className="bubble-meta">
         {self ? (
           <span>わたし</span>
