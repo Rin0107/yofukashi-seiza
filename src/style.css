@@ -23,3 +23,19 @@ main {
   display: flex;
   gap: 0.5rem;
 }
+.dialog {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: Canvas;
+  color: CanvasText;
+  padding: 1rem;
+}
+.dialog-body {
+  max-width: 36em;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+.dialog button {
+  min-height: 2.75rem;
+}
