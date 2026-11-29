@@ -2,7 +2,8 @@
 // 明るさは地方の距離の 3 段 (data-tier)、大きさは来た時間 (--size)。一言のある星には細い輪 (data-word)。
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ApiError, stars, type SkyStar } from "./client";
-import { hidden, myRegion, setHidden, starKey } from "./device";
+import { hidden, myRegion, setHidden, setMyRegion, starKey } from "./device";
+import { Settings } from "./Settings";
 import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
 import { Bubble } from "./Bubble";
 import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
@@ -190,14 +191,27 @@ export function SkyScreen() {
     setFailed(false);
     setTries((n) => n + 1);
   };
-  const [mine] = useState(() => myRegion());
+  const [mine, setMine] = useState(() => myRegion());
+  const [settings, setSettings] = useState(false);
+  /** 地方を変える: 端末に残し、すぐその地方で灯し直す (失敗しても前の星のまま)。 */
+  const changeRegion = (r: RegionOrNone) => {
+    setMyRegion(r);
+    setMine(r);
+    stars.hello(starKey(), r, TERMS_VERSION).then(setMe, () => undefined);
+  };
+  /** 非表示をすべて戻す (端末の一覧も画面も)。 */
+  const showAll = () => {
+    stopToast();
+    setUndoable(null);
+    keepHidden([]);
+  };
   const [now] = useState(() => Date.now());
   /** 星の場所 (画面の真ん中から、px)。 */
   const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
   const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
   const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
   // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。描くたびに空の色を合わせる
-  const phase = skyPhase(new Date(), myRegion());
+  const phase = skyPhase(new Date(), mine);
   const day = phase === "day";
   useEffect(() => {
     document.documentElement.dataset.sky = phase;
@@ -229,6 +243,8 @@ export function SkyScreen() {
         ) : (
           <p aria-live="polite">空を読んでいます…</p>
         )}
+        {/* 印 (⚙) は CSS の ::before で出す (見出しの文字に混ぜない) */}
+        <button type="button" className="settings" aria-label="設定" onClick={() => setSettings(true)} />
       </header>
       <div
         className="sky"
@@ -290,6 +306,14 @@ export function SkyScreen() {
       <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
         ◎
       </button>
+      {settings && (
+        <Settings
+          region={mine}
+          onRegion={changeRegion}
+          onShowAll={showAll}
+          onClose={() => setSettings(false)}
+        />
+      )}
     </main>
   );
 }

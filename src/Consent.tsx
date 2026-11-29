@@ -2,10 +2,9 @@
 import { useState } from "react";
 import { myRegion, setAgreed, setMyRegion } from "./device";
 import { LegalDialog } from "./Legal";
-import { REGIONS, regionLabel, type RegionOrNone } from "./regions";
+import { RegionPicker } from "./RegionPicker";
+import type { RegionOrNone } from "./regions";
 import { TERMS_VERSION } from "./terms";
-
-const CHOICES: readonly RegionOrNone[] = [...REGIONS, ""];
 
 export function Consent({ onDone }: { onDone: () => void }) {
   const [region, setRegion] = useState<RegionOrNone>(() => myRegion());
@@ -20,15 +19,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
     <main className="consent">
       <h1>夜ふかし星座</h1>
       <p>夜中に起きている誰かが、名前のない星になって灯ります。ログインはいりません。</p>
-      <fieldset aria-label="あなたの地方">
-        <legend>あなたの地方</legend>
-        {CHOICES.map((r) => (
-          <label key={r === "" ? "none" : r}>
-            <input type="radio" name="region" checked={region === r} onChange={() => setRegion(r)} />{" "}
-            {regionLabel(r)}
-          </label>
-        ))}
-      </fieldset>
+      <RegionPicker value={region} onChange={setRegion} />
       <p className="consent-docs">
         <button type="button" onClick={() => setLegal("terms")}>
           利用規約
