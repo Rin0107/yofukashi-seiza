@@ -8,6 +8,7 @@
 - 文字: <!-- 書体・大きさの段 (例: 0.875 / 1 / 1.25 / 1.5rem)・行の高さ -->
 - 余白: <!-- 段 (例: 0.25 / 0.5 / 1 / 2rem) -->
 - 角・影・動き: <!-- 角の丸み・影・動きの時間 (prefers-reduced-motion では動かさない) -->
+  - 動き: 自分の星は開いたときに 1.2 秒で灯る (`@keyframes light-up`、1 回だけ。位置の transform と競合しないよう、星の中の点 `.star[data-self]::before` に付ける)。動きを減らす設定 (`prefers-reduced-motion: reduce`) では動かさない
 
 ## 端末の切り欠き
 - 上の見出し (`.sky-header`) は `padding-top: calc(8px + env(safe-area-inset-top))`。status-bar-style は black-translucent のまま (空は画面いっぱい、文字だけ切り欠きの下)

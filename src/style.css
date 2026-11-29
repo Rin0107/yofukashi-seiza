@@ -58,6 +58,36 @@ main {
   border-radius: 50%;
   background: #fff8e1;
 }
+/* 自分の星は開いたときにふわっと灯る。位置は button の transform なので、動きは中の点 (::before) に付ける */
+@keyframes light-up {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+    filter: brightness(2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: none;
+  }
+}
+.star[data-self] {
+  background: transparent;
+}
+.star[data-self]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #fff8e1;
+  animation: light-up 1.2s ease-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-self],
+  [data-self]::before {
+    animation: none;
+  }
+}
 .star[data-word] {
   box-shadow: 0 0 0 1px #fff8e1;
   outline-offset: 3px;
