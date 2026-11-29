@@ -1,0 +1,333 @@
+// 空の画面: 開いた瞬間に自分の星が真ん中に灯り、今起きている人の数とまばらな星が見える。
+// 明るさは地方の距離の 3 段 (data-tier)、大きさは来た時間 (--size)。一言のある星には細い輪 (data-word)。
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { ApiError, stars, type SkyStar } from "./client";
+import { hidden, myRegion, setHidden, setMyRegion, starKey } from "./device";
+import { Settings } from "./Settings";
+import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
+import { Bubble } from "./Bubble";
+import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
+import { skyPhase } from "./sun";
+import { TERMS_VERSION } from "./terms";
+
+/** 一度に見せる星の数の上限。 */
+export const SKY_MAX = 150;
+/** 「非表示にしました・元に戻す」を出しておく時間 (ms)。 */
+export const TOAST_MS = 5000;
+/** 端末に覚える非表示の数の上限 (src/device.ts の Hidden と同じ)。古いものから忘れる。 */
+const HIDDEN_MAX = 500;
+/** 自分の星の場所 (空の真ん中)。 */
+export const HOME: Pt = { x: 600, y: 600 };
+/** これより少ない動きはドラッグでなくタップ (px)。 */
+export const TAP_SLOP = 5;
+/** 「自分の星へ戻る」にかける時間と、1 歩の間隔 (ms)。 */
+export const HOME_MS = 300;
+const STEP_MS = 16;
+/** 星を灯し直す間隔 (ms)。星は 10 分見ていなければ消えるので、その間に何度か。 */
+export const HELLO_MS = 2 * 60_000;
+/** 空を読み直す間隔 (ms)。 */
+export const SKY_MS = 60_000;
+/** 空の色 (theme-color)。src/style.css の .sky と同じ。 */
+export const SKY_COLOR = { night: "#0b1026", day: "#6fa8dc" } as const;
+/** 最初の hello が失敗して、理由がわからないときに出す文。 */
+const HELLO_FAILED = "空に入れなかった。通信をたしかめてください。";
+
+/** 0 以上 size 未満に入れる。 */
+export const mod = (v: number, size: number) => ((v % size) + size) % size;
+
+type Grab = { id: number; x: number; y: number; from: Pt; moving: boolean };
+
+type Me = { id: string; arrivedAt: number; region: string };
+type Sky = { count: number; stars: SkyStar[] };
+
+const asRegion = (r: string): RegionOrNone => (isRegion(r) ? r : "");
+
+/**
+ * 見せる星: 自分 (sky にあればその行、なければ hello の答えから) と、自分以外の星から
+ * 非表示にしたものを外して (間引く前に) 間引いたもの。自分の星は非表示にできない。
+ */
+export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyStar[] {
+  const self = sky.stars.find((s) => s.id === me.id) ?? { ...me, word: null };
+  const others = sky.stars.filter((s) => s.id !== me.id && !hide.includes(s.id));
+  return thin([self, ...others], SKY_MAX, me.id);
+}
+
+export function SkyScreen() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [sky, setSky] = useState<Sky | null>(null);
+  /** 最初の hello が失敗した理由。null なら失敗していない。 */
+  const [helloError, setHelloError] = useState<string | null>(null);
+  /** 最初の sky が失敗した (まだ空が読めていない)。 */
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  const [view, setView] = useState<Pt>(HOME);
+  /** 吹き出しを出す星。null なら自分の星。 */
+  const [picked, setPicked] = useState<string | null>(null);
+  /** 非表示にした星 (端末だけ。サーバーには送らない)。 */
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() => hidden());
+  /** いま「元に戻す」を出している星。 */
+  const [undoable, setUndoable] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopToast = () => {
+    if (toastTimer.current !== null) clearTimeout(toastTimer.current);
+    toastTimer.current = null;
+  };
+  useEffect(() => stopToast, []);
+  const keepHidden = (ids: string[]) => {
+    setHiddenIds(ids);
+    setHidden(ids);
+  };
+  const hide = (id: string) => {
+    keepHidden([...hiddenIds.filter((h) => h !== id), id].slice(-HIDDEN_MAX));
+    setPicked(null);
+    setUndoable(id);
+    stopToast();
+    toastTimer.current = setTimeout(() => {
+      toastTimer.current = null;
+      setUndoable(null);
+    }, TOAST_MS);
+  };
+  const undo = () => {
+    stopToast();
+    keepHidden(hiddenIds.filter((h) => h !== undoable));
+    setUndoable(null);
+  };
+  const shown = me && sky ? shownStars(me, sky, hiddenIds) : [];
+  const pos = me
+    ? place(
+        shown.map((s) => s.id),
+        me.id,
+      )
+    : {};
+  const grab = useRef<Grab | null>(null);
+  const homing = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopHoming = () => {
+    if (homing.current !== null) clearInterval(homing.current);
+    homing.current = null;
+  };
+  useEffect(() => stopHoming, []);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    stopHoming();
+    grab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: view, moving: false };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.moving) {
+      if (Math.hypot(dx, dy) < TAP_SLOP) return;
+      g.moving = true;
+      // タップのあいだは捕まえない (捕まえると星のボタンの click が空に行ってしまう)
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    setView({ x: mod(g.from.x - dx, WORLD.w), y: mod(g.from.y - dy, WORLD.h) });
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    grab.current = null;
+    if (!g?.moving || g.id !== e.pointerId) return;
+    // 止めた場所 (指の最後の位置から決める。state の view はまだ前の値のことがある)
+    const x = mod(g.from.x - (e.clientX - g.x), WORLD.w);
+    const y = mod(g.from.y - (e.clientY - g.y), WORLD.h);
+    setPicked(nearest(pos, x, y));
+  };
+  const onPointerCancel = () => {
+    grab.current = null;
+  };
+  const goHome = () => {
+    stopHoming();
+    setPicked(null);
+    const from = view;
+    const dx = wrapDelta(HOME.x - from.x, WORLD.w);
+    const dy = wrapDelta(HOME.y - from.y, WORLD.h);
+    const steps = Math.ceil(HOME_MS / STEP_MS);
+    let i = 0;
+    homing.current = setInterval(() => {
+      i += 1;
+      if (i >= steps) {
+        stopHoming();
+        setView(HOME);
+        return;
+      }
+      const t = i / steps;
+      setView({ x: mod(from.x + dx * t, WORLD.w), y: mod(from.y + dy * t, WORLD.h) });
+    }, STEP_MS);
+  };
+  useEffect(() => {
+    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, (e: unknown) => {
+      console.error("空に入れなかった");
+      setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
+    });
+    stars.sky().then(setSky, () => {
+      console.error("空を読めなかった");
+      setFailed(true);
+    });
+  }, [tries]);
+  const ready = me !== null;
+  // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (1 分おき)。失敗しても前の空のまま。
+  // 後片付けで必ず止める (StrictMode で 2 回走っても interval は 1 つずつ)。
+  useEffect(() => {
+    if (!ready) return;
+    const hello = setInterval(() => {
+      stars.hello(starKey(), myRegion(), TERMS_VERSION).catch(() => undefined);
+    }, HELLO_MS);
+    const sky = setInterval(() => {
+      stars.sky().then(
+        (s) => {
+          setSky(s);
+          setFailed(false);
+        },
+        () => undefined,
+      );
+    }, SKY_MS);
+    return () => {
+      clearInterval(hello);
+      clearInterval(sky);
+    };
+  }, [ready]);
+  const retry = () => {
+    setHelloError(null);
+    setFailed(false);
+    setTries((n) => n + 1);
+  };
+  const [mine, setMine] = useState(() => myRegion());
+  const [settings, setSettings] = useState(false);
+  /** 地方を変えた hello の連番。続けて変えたとき、最後の呼び出しの答えだけを使う。 */
+  const regionSeq = useRef(0);
+  /**
+   * 地方を変える: 端末に残し、すぐその地方で灯し直す。
+   * サーバーや通信の失敗なら前の星のまま (知らせるのはログだけ)。想定外の失敗は console.error に出す。
+   */
+  const changeRegion = (r: RegionOrNone) => {
+    setMyRegion(r);
+    setMine(r);
+    const seq = ++regionSeq.current;
+    stars.hello(starKey(), r, TERMS_VERSION).then(
+      (m) => {
+        if (seq === regionSeq.current) setMe(m);
+      },
+      (e: unknown) => {
+        if (e instanceof ApiError || e instanceof TypeError) console.warn("地方を変えて灯し直せなかった");
+        else console.error("地方を変えて灯し直すところで想定外の失敗");
+      },
+    );
+  };
+  /** 非表示をすべて戻す (端末の一覧も画面も)。 */
+  const showAll = () => {
+    stopToast();
+    setUndoable(null);
+    keepHidden([]);
+  };
+  const [now] = useState(() => Date.now());
+  /** 星の場所 (画面の真ん中から、px)。 */
+  const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
+  const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
+  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
+  // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。描くたびに空の色を合わせる
+  const phase = skyPhase(new Date(), mine);
+  const day = phase === "day";
+  useEffect(() => {
+    document.documentElement.dataset.sky = phase;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKY_COLOR[phase]);
+  });
+  return (
+    <main>
+      <header className="sky-header" aria-live="polite">
+        {helloError !== null ? (
+          <p role="alert">
+            {helloError}{" "}
+            <button type="button" onClick={retry}>
+              もう一度
+            </button>
+          </p>
+        ) : failed ? (
+          <p role="alert">
+            空を読めなかった。通信をたしかめて、もう一度読んでください。{" "}
+            <button type="button" onClick={retry}>
+              もう一度読む
+            </button>
+          </p>
+        ) : sky && me ? (
+          day ? (
+            <>{sky.count} 人がいます</>
+          ) : (
+            <>今 {sky.count} 人起きてる</>
+          )
+        ) : (
+          <p aria-live="polite">空を読んでいます…</p>
+        )}
+        {/* 印 (⚙) は CSS の ::before で出す (見出しの文字に混ぜない) */}
+        <button type="button" className="settings" aria-label="設定" onClick={() => setSettings(true)} />
+      </header>
+      <div
+        className="sky"
+        aria-label="空"
+        data-x={Math.round(view.x)}
+        data-y={Math.round(view.y)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+      >
+        {shown.map((s) => {
+          const self = s.id === me?.id;
+          const t = tier(mine, asRegion(s.region));
+          const p = pos[s.id] as Pt;
+          // 昼の雲は opacity を使わない (重なっても色が変わらないよう、白さは CSS の color-mix で)
+          const style: Record<string, string | number> = {
+            "--size": starSize(s.arrivedAt, now).toFixed(3),
+            transform: at(p),
+          };
+          if (day) style["--white"] = String(brightness(t));
+          else style.opacity = brightness(t);
+          return (
+            <button
+              key={s.id}
+              type="button"
+              className={day ? "cloud" : "star"}
+              data-star={s.id}
+              data-self={self ? "" : undefined}
+              data-word={s.word !== null ? "" : undefined}
+              data-tier={t}
+              aria-label={self ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
+              style={style as CSSProperties}
+              onClick={() => setPicked(s.id)}
+            />
+          );
+        })}
+        {chosen && (
+          <Bubble
+            key={chosen.id}
+            onHide={() => hide(chosen.id)}
+            self={chosen.id === me?.id}
+            region={asRegion(chosen.region)}
+            arrivedAt={chosen.arrivedAt}
+            now={now}
+            word={chosen.word}
+            {...off(pos[chosen.id] as Pt)}
+          />
+        )}
+      </div>
+      {undoable !== null && (
+        <div role="status" className="toast">
+          非表示にしました{" "}
+          <button type="button" onClick={undo}>
+            元に戻す
+          </button>
+        </div>
+      )}
+      <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
+        ◎
+      </button>
+      {settings && (
+        <Settings
+          region={mine}
+          onRegion={changeRegion}
+          onShowAll={showAll}
+          onClose={() => setSettings(false)}
+        />
+      )}
+    </main>
+  );
+}
