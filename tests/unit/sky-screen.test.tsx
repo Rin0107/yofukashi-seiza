@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 // 空の画面の読み込み中と失敗: 読めていないあいだは人数を出さず、失敗したらもう一度読める。
 import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, expect, test, vi } from "vitest";
+import { HELLO_MS, SKY_MS, SkyScreen } from "../../src/SkyScreen";
 import {
   advance,
   button,
@@ -33,13 +35,64 @@ test("sky が失敗すると、人数を出さずに「空を読めなかった�
   expect(star(el, "me")).not.toBeNull();
 });
 
-test("hello が失敗しても「空を読めなかった」", async () => {
+test("最初の hello が失敗したら、サーバーの理由と「もう一度」。人数は出さない", async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   const w = setup();
   w.routes.hello = () => [500, { error: "だめ" }];
   const el = await render();
-  expect(el.querySelector('[role="alert"]')?.textContent).toContain("空を読めなかった");
+  expect(el.querySelector('[role="alert"]')?.textContent).toContain("だめ");
+  expect(button(el, "もう一度")).toBeDefined();
   expect(el.querySelector("header")?.textContent).not.toContain("人起きてる");
+});
+
+test("hello が通信で落ちたら (理由がない)、決まった文を出す", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  setup();
+  const fetch = globalThis.fetch;
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) =>
+    url.endsWith("/hello") ? Promise.reject(new TypeError("Failed to fetch")) : fetch(url, init),
+  );
+  const el = await render();
+  expect(el.querySelector('[role="alert"]')?.textContent).toContain(
+    "空に入れなかった。通信をたしかめてください。",
+  );
+});
+
+test("2 回目からの hello が失敗しても、空はそのまま", async () => {
+  const w = setup();
+  const el = await render();
+  w.routes.hello = () => [500, { error: "だめ" }];
+  await advance(HELLO_MS);
+  expect(el.querySelector('[role="alert"]')).toBeNull();
+  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+  expect(star(el, "me")).not.toBeNull();
+});
+
+test("最初の sky が失敗しても、1 分後に読めたら空が出る", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const w = setup();
+  const sky = w.routes.sky as Handler;
+  w.routes.sky = () => [500, { error: "だめ" }];
+  const el = await render();
+  expect(el.querySelector('[role="alert"]')).not.toBeNull();
+  w.routes.sky = sky;
+  await advance(SKY_MS);
+  expect(el.querySelector('[role="alert"]')).toBeNull();
+  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+});
+
+test("閉じたら hello も sky も呼ばない (後片付けで interval を止める)", async () => {
+  const w = setup();
+  const el = document.createElement("div");
+  document.body.appendChild(el);
+  const root = createRoot(el);
+  await act(async () => root.render(<SkyScreen />));
+  await advance(0);
+  expect(w.calls.filter((c) => c.startsWith("POST hello")).length).toBe(1);
+  await act(async () => root.unmount());
+  const n = w.calls.length;
+  await advance(10 * HELLO_MS);
+  expect(w.calls.length).toBe(n);
 });
 
 test("読めるまでは「空を読んでいます…」で、人数は出さない", async () => {

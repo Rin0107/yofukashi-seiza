@@ -1,7 +1,7 @@
 // 空の画面: 開いた瞬間に自分の星が真ん中に灯り、今起きている人の数とまばらな星が見える。
 // 明るさは地方の距離の 3 段 (data-tier)、大きさは来た時間 (--size)。一言のある星には細い輪 (data-word)。
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { stars, type SkyStar } from "./client";
+import { ApiError, stars, type SkyStar } from "./client";
 import { hidden, myRegion, setHidden, starKey } from "./device";
 import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
 import { Bubble } from "./Bubble";
@@ -21,6 +21,12 @@ export const TAP_SLOP = 5;
 /** 「自分の星へ戻る」にかける時間と、1 歩の間隔 (ms)。 */
 export const HOME_MS = 300;
 const STEP_MS = 16;
+/** 星を灯し直す間隔 (ms)。星は 10 分見ていなければ消えるので、その間に何度か。 */
+export const HELLO_MS = 2 * 60_000;
+/** 空を読み直す間隔 (ms)。 */
+export const SKY_MS = 60_000;
+/** 最初の hello が失敗して、理由がわからないときに出す文。 */
+const HELLO_FAILED = "空に入れなかった。通信をたしかめてください。";
 
 /** 0 以上 size 未満に入れる。 */
 export const mod = (v: number, size: number) => ((v % size) + size) % size;
@@ -45,6 +51,9 @@ export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyS
 export function SkyScreen() {
   const [me, setMe] = useState<Me | null>(null);
   const [sky, setSky] = useState<Sky | null>(null);
+  /** 最初の hello が失敗した理由。null なら失敗していない。 */
+  const [helloError, setHelloError] = useState<string | null>(null);
+  /** 最初の sky が失敗した (まだ空が読めていない)。 */
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const [view, setView] = useState<Pt>(HOME);
@@ -142,14 +151,39 @@ export function SkyScreen() {
     }, STEP_MS);
   };
   useEffect(() => {
-    const fail = () => {
+    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, (e: unknown) => {
+      console.error("空に入れなかった");
+      setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
+    });
+    stars.sky().then(setSky, () => {
       console.error("空を読めなかった");
       setFailed(true);
-    };
-    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, fail);
-    stars.sky().then(setSky, fail);
+    });
   }, [tries]);
+  const ready = me !== null;
+  // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (1 分おき)。失敗しても前の空のまま。
+  // 後片付けで必ず止める (StrictMode で 2 回走っても interval は 1 つずつ)。
+  useEffect(() => {
+    if (!ready) return;
+    const hello = setInterval(() => {
+      stars.hello(starKey(), myRegion(), TERMS_VERSION).catch(() => undefined);
+    }, HELLO_MS);
+    const sky = setInterval(() => {
+      stars.sky().then(
+        (s) => {
+          setSky(s);
+          setFailed(false);
+        },
+        () => undefined,
+      );
+    }, SKY_MS);
+    return () => {
+      clearInterval(hello);
+      clearInterval(sky);
+    };
+  }, [ready]);
   const retry = () => {
+    setHelloError(null);
     setFailed(false);
     setTries((n) => n + 1);
   };
@@ -162,7 +196,14 @@ export function SkyScreen() {
   return (
     <main>
       <header className="sky-header">
-        {failed ? (
+        {helloError !== null ? (
+          <p role="alert">
+            {helloError}{" "}
+            <button type="button" onClick={retry}>
+              もう一度
+            </button>
+          </p>
+        ) : failed ? (
           <p role="alert">
             空を読めなかった。通信をたしかめて、もう一度読んでください。{" "}
             <button type="button" onClick={retry}>
