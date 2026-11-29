@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-test("#root に描く (ログインの前の画面)", async () => {
+test("#root に描く (初めてのときの同意の画面)", async () => {
   const root = document.createElement("div");
   root.id = "root";
   document.body.appendChild(root);
@@ -20,7 +20,7 @@ test("#root に描く (ログインの前の画面)", async () => {
     await import("../../src/main");
   });
   await act(async () => {});
-  expect(document.querySelector('[data-testid="goal"]')).not.toBeNull();
+  expect(document.querySelector("h1")?.textContent).toBe("夜ふかし星座");
 });
 
 test("#root がなければ止まる", async () => {
