@@ -6,6 +6,7 @@ import { hidden, myRegion, setHidden, starKey } from "./device";
 import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
 import { Bubble } from "./Bubble";
 import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
+import { skyPhase } from "./sun";
 import { TERMS_VERSION } from "./terms";
 
 /** 一度に見せる星の数の上限。 */
@@ -25,6 +26,8 @@ const STEP_MS = 16;
 export const HELLO_MS = 2 * 60_000;
 /** 空を読み直す間隔 (ms)。 */
 export const SKY_MS = 60_000;
+/** 空の色 (theme-color)。src/style.css の .sky と同じ。 */
+export const SKY_COLOR = { night: "#0b1026", day: "#6fa8dc" } as const;
 /** 最初の hello が失敗して、理由がわからないときに出す文。 */
 const HELLO_FAILED = "空に入れなかった。通信をたしかめてください。";
 
@@ -193,6 +196,13 @@ export function SkyScreen() {
   const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
   const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
   const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
+  // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。描くたびに空の色を合わせる
+  const phase = skyPhase(new Date(), myRegion());
+  const day = phase === "day";
+  useEffect(() => {
+    document.documentElement.dataset.sky = phase;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKY_COLOR[phase]);
+  });
   return (
     <main>
       <header className="sky-header">
@@ -211,7 +221,11 @@ export function SkyScreen() {
             </button>
           </p>
         ) : sky && me ? (
-          <>今 {sky.count} 人起きてる</>
+          day ? (
+            <>{sky.count} 人がいます</>
+          ) : (
+            <>今 {sky.count} 人起きてる</>
+          )
         ) : (
           <p aria-live="polite">空を読んでいます…</p>
         )}
@@ -230,22 +244,24 @@ export function SkyScreen() {
           const self = s.id === me?.id;
           const t = tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
-          const style = {
+          // 昼の雲は opacity を使わない (重なっても色が変わらないよう、白さは CSS の color-mix で)
+          const style: Record<string, string | number> = {
             "--size": starSize(s.arrivedAt, now).toFixed(3),
-            opacity: brightness(t),
             transform: at(p),
-          } as CSSProperties;
+          };
+          if (day) style["--white"] = String(brightness(t));
+          else style.opacity = brightness(t);
           return (
             <button
               key={s.id}
               type="button"
-              className="star"
+              className={day ? "cloud" : "star"}
               data-star={s.id}
               data-self={self ? "" : undefined}
               data-word={s.word !== null ? "" : undefined}
               data-tier={t}
               aria-label={self ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
-              style={style}
+              style={style as CSSProperties}
               onClick={() => setPicked(s.id)}
             />
           );

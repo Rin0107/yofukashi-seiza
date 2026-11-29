@@ -62,6 +62,37 @@ main {
   box-shadow: 0 0 0 1px #fff8e1;
   outline-offset: 3px;
 }
+/* 昼の空と雲: 雲は不透明な 1 つの形 (重なっても色が変わらない)。白さ (距離) は opacity でなく color-mix で。底は平ら */
+[data-sky="day"] .sky {
+  background: #6fa8dc;
+}
+[data-sky="day"] .sky-header {
+  color: #0b1026;
+}
+.cloud {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(56px * var(--size));
+  height: calc(24px * var(--size));
+  margin: calc(-12px * var(--size)) 0 0 calc(-28px * var(--size));
+  padding: 0;
+  border: 0;
+  border-radius: 999px 999px 0 0 / 100% 100% 0 0;
+  background: #fff;
+  background: color-mix(in srgb, #fff calc(var(--white, 1) * 100%), #6fa8dc);
+}
+.cloud[data-word]::after {
+  content: "";
+  position: absolute;
+  right: 18%;
+  top: 30%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff8e1;
+  box-shadow: 0 0 4px 1px #fff8e1;
+}
 .sky-header {
   position: relative;
   z-index: 1;
