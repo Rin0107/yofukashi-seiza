@@ -39,3 +39,26 @@ main {
 .dialog button {
   min-height: 2.75rem;
 }
+.sky {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: #0b1026;
+}
+.star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(14px * var(--size));
+  height: calc(14px * var(--size));
+  margin: calc(-7px * var(--size)) 0 0 calc(-7px * var(--size));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff8e1;
+}
+.star[data-word] {
+  box-shadow: 0 0 0 1px #fff8e1;
+  outline-offset: 3px;
+}
