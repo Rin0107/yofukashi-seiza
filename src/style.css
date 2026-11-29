@@ -62,3 +62,11 @@ main {
   box-shadow: 0 0 0 1px #fff8e1;
   outline-offset: 3px;
 }
+.sky-header {
+  position: relative;
+  z-index: 1;
+  color: #fff8e1;
+}
+.sky-header button {
+  min-height: 2.75rem;
+}

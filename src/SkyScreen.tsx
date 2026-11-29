@@ -23,14 +23,23 @@ export function shownStars(me: Me, sky: Sky): SkyStar[] {
 
 export function SkyScreen() {
   const [me, setMe] = useState<Me | null>(null);
-  const [sky, setSky] = useState<Sky>({ count: 0, stars: [] });
+  const [sky, setSky] = useState<Sky | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const [view] = useState<Pt>({ x: 600, y: 600 });
   useEffect(() => {
-    const fail = () => console.error("空を読めなかった");
+    const fail = () => {
+      console.error("空を読めなかった");
+      setFailed(true);
+    };
     stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, fail);
     stars.sky().then(setSky, fail);
-  }, []);
-  const shown = me ? shownStars(me, sky) : [];
+  }, [tries]);
+  const retry = () => {
+    setFailed(false);
+    setTries((n) => n + 1);
+  };
+  const shown = me && sky ? shownStars(me, sky) : [];
   const pos = me
     ? place(
         shown.map((s) => s.id),
@@ -41,7 +50,20 @@ export function SkyScreen() {
   const [now] = useState(() => Date.now());
   return (
     <main>
-      <header>今 {sky.count} 人起きてる</header>
+      <header className="sky-header">
+        {failed ? (
+          <p role="alert">
+            空を読めなかった。通信をたしかめて、もう一度読んでください。{" "}
+            <button type="button" onClick={retry}>
+              もう一度読む
+            </button>
+          </p>
+        ) : sky && me ? (
+          <>今 {sky.count} 人起きてる</>
+        ) : (
+          <p aria-live="polite">空を読んでいます…</p>
+        )}
+      </header>
       <div className="sky" aria-label="空" data-x={Math.round(view.x)} data-y={Math.round(view.y)}>
         {shown.map((s) => {
           const self = s.id === me?.id;
