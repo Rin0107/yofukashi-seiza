@@ -10,3 +10,78 @@ main {
   margin: 0 auto;
   padding: 1rem;
 }
+.consent fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.consent label,
+.consent button {
+  min-height: 2.75rem;
+}
+.consent-docs {
+  display: flex;
+  gap: 0.5rem;
+}
+.dialog {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  background: Canvas;
+  color: CanvasText;
+  padding: 1rem;
+}
+.dialog-body {
+  max-width: 36em;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+.dialog button {
+  min-height: 2.75rem;
+}
+.sky {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: #0b1026;
+}
+.star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(14px * var(--size));
+  height: calc(14px * var(--size));
+  margin: calc(-7px * var(--size)) 0 0 calc(-7px * var(--size));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff8e1;
+}
+.star[data-word] {
+  box-shadow: 0 0 0 1px #fff8e1;
+  outline-offset: 3px;
+}
+.sky-header {
+  position: relative;
+  z-index: 1;
+  color: #fff8e1;
+}
+.sky-header button {
+  min-height: 2.75rem;
+}
+.home {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #fff8e1;
+  border-radius: 50%;
+  background: #0b1026;
+  color: #fff8e1;
+  font-size: 1.5rem;
+  line-height: 1;
+}
