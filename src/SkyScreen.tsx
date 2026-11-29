@@ -1,6 +1,6 @@
 // 空の画面: 開いた瞬間に自分の星が真ん中に灯り、今起きている人の数とまばらな星が見える。
 // 明るさは地方の距離の 3 段 (data-tier)、大きさは来た時間 (--size)。一言のある星には細い輪 (data-word)。
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { stars, type SkyStar } from "./client";
 import { myRegion, starKey } from "./device";
 import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
@@ -9,6 +9,18 @@ import { TERMS_VERSION } from "./terms";
 
 /** 一度に見せる星の数の上限。 */
 export const SKY_MAX = 150;
+/** 自分の星の場所 (空の真ん中)。 */
+export const HOME: Pt = { x: 600, y: 600 };
+/** これより少ない動きはドラッグでなくタップ (px)。 */
+export const TAP_SLOP = 5;
+/** 「自分の星へ戻る」にかける時間と、1 歩の間隔 (ms)。 */
+export const HOME_MS = 300;
+const STEP_MS = 16;
+
+/** 0 以上 size 未満に入れる。 */
+export const mod = (v: number, size: number) => ((v % size) + size) % size;
+
+type Grab = { id: number; x: number; y: number; from: Pt; moving: boolean };
 
 type Me = { id: string; arrivedAt: number; region: string };
 type Sky = { count: number; stars: SkyStar[] };
@@ -26,7 +38,52 @@ export function SkyScreen() {
   const [sky, setSky] = useState<Sky | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  const [view] = useState<Pt>({ x: 600, y: 600 });
+  const [view, setView] = useState<Pt>(HOME);
+  const grab = useRef<Grab | null>(null);
+  const homing = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopHoming = () => {
+    if (homing.current !== null) clearInterval(homing.current);
+    homing.current = null;
+  };
+  useEffect(() => stopHoming, []);
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    stopHoming();
+    grab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: view, moving: false };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    if (!g || g.id !== e.pointerId) return;
+    const dx = e.clientX - g.x;
+    const dy = e.clientY - g.y;
+    if (!g.moving) {
+      if (Math.hypot(dx, dy) < TAP_SLOP) return;
+      g.moving = true;
+      // タップのあいだは捕まえない (捕まえると星のボタンの click が空に行ってしまう)
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    setView({ x: mod(g.from.x - dx, WORLD.w), y: mod(g.from.y - dy, WORLD.h) });
+  };
+  const onPointerUp = () => {
+    grab.current = null;
+  };
+  const goHome = () => {
+    stopHoming();
+    const from = view;
+    const dx = wrapDelta(HOME.x - from.x, WORLD.w);
+    const dy = wrapDelta(HOME.y - from.y, WORLD.h);
+    const steps = Math.ceil(HOME_MS / STEP_MS);
+    let i = 0;
+    homing.current = setInterval(() => {
+      i += 1;
+      if (i >= steps) {
+        stopHoming();
+        setView(HOME);
+        return;
+      }
+      const t = i / steps;
+      setView({ x: mod(from.x + dx * t, WORLD.w), y: mod(from.y + dy * t, WORLD.h) });
+    }, STEP_MS);
+  };
   useEffect(() => {
     const fail = () => {
       console.error("空を読めなかった");
@@ -64,7 +121,16 @@ export function SkyScreen() {
           <p aria-live="polite">空を読んでいます…</p>
         )}
       </header>
-      <div className="sky" aria-label="空" data-x={Math.round(view.x)} data-y={Math.round(view.y)}>
+      <div
+        className="sky"
+        aria-label="空"
+        data-x={Math.round(view.x)}
+        data-y={Math.round(view.y)}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
         {shown.map((s) => {
           const self = s.id === me?.id;
           const t = tier(mine, asRegion(s.region));
@@ -89,6 +155,9 @@ export function SkyScreen() {
           );
         })}
       </div>
+      <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
+        ◎
+      </button>
     </main>
   );
 }

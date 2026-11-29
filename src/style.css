@@ -70,3 +70,18 @@ main {
 .sky-header button {
   min-height: 2.75rem;
 }
+.home {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #fff8e1;
+  border-radius: 50%;
+  background: #0b1026;
+  color: #fff8e1;
+  font-size: 1.5rem;
+  line-height: 1;
+}
