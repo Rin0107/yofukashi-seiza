@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 import { stars, type SkyStar } from "./client";
 import { myRegion, starKey } from "./device";
 import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
-import { brightness, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
+import { Bubble } from "./Bubble";
+import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
 import { TERMS_VERSION } from "./terms";
 
 /** 一度に見せる星の数の上限。 */
@@ -39,6 +40,15 @@ export function SkyScreen() {
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const [view, setView] = useState<Pt>(HOME);
+  /** 吹き出しを出す星。null なら自分の星。 */
+  const [picked, setPicked] = useState<string | null>(null);
+  const shown = me && sky ? shownStars(me, sky) : [];
+  const pos = me
+    ? place(
+        shown.map((s) => s.id),
+        me.id,
+      )
+    : {};
   const grab = useRef<Grab | null>(null);
   const homing = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopHoming = () => {
@@ -63,11 +73,21 @@ export function SkyScreen() {
     }
     setView({ x: mod(g.from.x - dx, WORLD.w), y: mod(g.from.y - dy, WORLD.h) });
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const g = grab.current;
+    grab.current = null;
+    if (!g?.moving || g.id !== e.pointerId) return;
+    // 止めた場所 (指の最後の位置から決める。state の view はまだ前の値のことがある)
+    const x = mod(g.from.x - (e.clientX - g.x), WORLD.w);
+    const y = mod(g.from.y - (e.clientY - g.y), WORLD.h);
+    setPicked(nearest(pos, x, y));
+  };
+  const onPointerCancel = () => {
     grab.current = null;
   };
   const goHome = () => {
     stopHoming();
+    setPicked(null);
     const from = view;
     const dx = wrapDelta(HOME.x - from.x, WORLD.w);
     const dy = wrapDelta(HOME.y - from.y, WORLD.h);
@@ -96,15 +116,11 @@ export function SkyScreen() {
     setFailed(false);
     setTries((n) => n + 1);
   };
-  const shown = me && sky ? shownStars(me, sky) : [];
-  const pos = me
-    ? place(
-        shown.map((s) => s.id),
-        me.id,
-      )
-    : {};
   const [mine] = useState(() => myRegion());
   const [now] = useState(() => Date.now());
+  const at = (p: Pt) =>
+    `translate(${wrapDelta(p.x - view.x, WORLD.w)}px, ${wrapDelta(p.y - view.y, WORLD.h)}px)`;
+  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
   return (
     <main>
       <header className="sky-header">
@@ -129,7 +145,7 @@ export function SkyScreen() {
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={onPointerCancel}
       >
         {shown.map((s) => {
           const self = s.id === me?.id;
@@ -138,7 +154,7 @@ export function SkyScreen() {
           const style = {
             "--size": starSize(s.arrivedAt, now).toFixed(3),
             opacity: brightness(t),
-            transform: `translate(${wrapDelta(p.x - view.x, WORLD.w)}px, ${wrapDelta(p.y - view.y, WORLD.h)}px)`,
+            transform: at(p),
           } as CSSProperties;
           return (
             <button
@@ -151,9 +167,20 @@ export function SkyScreen() {
               data-tier={t}
               aria-label={self ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
               style={style}
+              onClick={() => setPicked(s.id)}
             />
           );
         })}
+        {chosen && (
+          <Bubble
+            self={chosen.id === me?.id}
+            region={asRegion(chosen.region)}
+            arrivedAt={chosen.arrivedAt}
+            now={now}
+            word={chosen.word}
+            style={{ transform: at(pos[chosen.id] as Pt) }}
+          />
+        )}
       </div>
       <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
         ◎

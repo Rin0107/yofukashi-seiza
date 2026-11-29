@@ -85,3 +85,22 @@ main {
   font-size: 1.5rem;
   line-height: 1;
 }
+.bubble {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% calc(-100% - 14px);
+  max-width: 14rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #fff8e1;
+  color: #0b1026;
+  pointer-events: none;
+}
+.bubble-meta {
+  font-size: 0.75rem;
+}
+.bubble-word {
+  margin: 0.25rem 0 0;
+  overflow-wrap: anywhere;
+}
