@@ -193,11 +193,25 @@ export function SkyScreen() {
   };
   const [mine, setMine] = useState(() => myRegion());
   const [settings, setSettings] = useState(false);
-  /** 地方を変える: 端末に残し、すぐその地方で灯し直す (失敗しても前の星のまま)。 */
+  /** 地方を変えた hello の連番。続けて変えたとき、最後の呼び出しの答えだけを使う。 */
+  const regionSeq = useRef(0);
+  /**
+   * 地方を変える: 端末に残し、すぐその地方で灯し直す。
+   * サーバーや通信の失敗なら前の星のまま (知らせるのはログだけ)。想定外の失敗は console.error に出す。
+   */
   const changeRegion = (r: RegionOrNone) => {
     setMyRegion(r);
     setMine(r);
-    stars.hello(starKey(), r, TERMS_VERSION).then(setMe, () => undefined);
+    const seq = ++regionSeq.current;
+    stars.hello(starKey(), r, TERMS_VERSION).then(
+      (m) => {
+        if (seq === regionSeq.current) setMe(m);
+      },
+      (e: unknown) => {
+        if (e instanceof ApiError || e instanceof TypeError) console.warn("地方を変えて灯し直せなかった");
+        else console.error("地方を変えて灯し直すところで想定外の失敗");
+      },
+    );
   };
   /** 非表示をすべて戻す (端末の一覧も画面も)。 */
   const showAll = () => {
