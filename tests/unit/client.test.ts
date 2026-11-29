@@ -69,18 +69,12 @@ describe("api", () => {
       itemIds: ["a"],
     };
     const f = stubFetch(
-      [200, { signedIn: true }],
-      [200, { ok: true }],
-      [200, { ok: true }],
       [200, { clothes: [{ id: "a", kind: "top", warmth: 1, label: "", createdAt: 1 }] }],
       [201, { id: "a" }],
       [200, { ok: true }],
       [200, { outfits: [outfit] }],
       [201, { id: "o" }],
     );
-    expect(await api.me()).toEqual({ signedIn: true });
-    await api.logout();
-    await api.deleteAccount();
     expect((await api.clothes())[0]?.id).toBe("a");
     expect(await api.addClothing({ kind: "top", warmth: 1, label: "", photo: "AA==" })).toEqual({ id: "a" });
     await api.deleteClothing("a/b");
@@ -92,9 +86,6 @@ describe("api", () => {
         (c) => `${(c as unknown as [string, { method: string }])[1].method} ${(c as unknown[])[0]}`,
       ),
     ).toEqual([
-      "GET /api/me",
-      "POST /api/auth/logout",
-      "DELETE /api/account",
       "GET /api/clothes",
       "POST /api/clothes",
       "DELETE /api/clothes/a%2Fb",
@@ -160,7 +151,7 @@ describe("passkey", () => {
     browser.startRegistration.mockResolvedValue({ id: "r" });
     await expect(register("n")).rejects.toThrow();
     stubFetch([200, { ok: false }]);
-    await expect(api.logout()).rejects.toThrow();
+    await expect(api.deleteClothing("a")).rejects.toThrow();
   });
   test("確かめられなければ ApiError", async () => {
     stubFetch(

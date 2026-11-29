@@ -57,9 +57,6 @@ const Ok = z.object({ ok: z.literal(true) });
 const Created = z.object({ id: z.string() });
 
 export const api = {
-  me: () => call("me", z.object({ signedIn: z.literal(true) })),
-  logout: () => call("auth/logout", Ok, { method: "POST" }),
-  deleteAccount: () => call("account", Ok, { method: "DELETE" }),
   clothes: async () => (await call("clothes", z.object({ clothes: z.array(ClothingSchema) }))).clothes,
   addClothing: (c: { kind: string; warmth: number; label: string; photo: string }) =>
     call("clothes", Created, { method: "POST", body: c }),

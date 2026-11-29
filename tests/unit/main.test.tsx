@@ -21,6 +21,8 @@ test("#root に描く (初めてのときの同意の画面)", async () => {
   });
   await act(async () => {});
   expect(document.querySelector("h1")?.textContent).toBe("夜ふかし星座");
+  // 同意の前はサーバーに何も聞かない (me もログインも呼ばない)
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test("#root がなければ止まる", async () => {
