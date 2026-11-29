@@ -64,3 +64,51 @@ test("keepInside: 画面の端では内側 (端から 16px) に寄せる。幅 0
   expect(keepInside(-500, 100, 360)).toBe(-114);
   expect(keepInside(500, 400, 360)).toBe(0);
 });
+
+const more = (el: Element) => bubble(el)?.querySelector('[aria-label="その他"]');
+const menu = () => document.querySelector('[role="menu"]');
+
+test("⋯ をもう一度押すと閉じる。メニューの中を押しても閉じない", async () => {
+  setup();
+  const el = await render();
+  await click(star(el, "s-kinki"));
+  await click(more(el));
+  expect(more(el)?.getAttribute("aria-expanded")).toBe("true");
+  await click(menu());
+  expect(menu()).not.toBeNull();
+  await click(more(el));
+  expect(menu()).toBeNull();
+});
+
+test("続けて 2 つ非表示にすると、「元に戻す」は後のほうだけを戻す。5 秒は後から数え直す", async () => {
+  setup();
+  const el = await render();
+  for (const id of ["s-kinki", "s-touhoku"]) {
+    await click(star(el, id));
+    await click(more(el));
+    await click(menu()?.querySelector('[role="menuitem"]'));
+    await advance(3000);
+  }
+  expect(button(el, "元に戻す")).not.toBeUndefined();
+  await click(button(el, "元に戻す"));
+  expect(star(el, "s-touhoku")).not.toBeNull();
+  expect(star(el, "s-kinki")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("yofukashi-seiza:hidden") ?? "[]")).toEqual(["s-kinki"]);
+  expect(meta(el)).toContain("わたし");
+});
+
+test("非表示の一覧は上限 (500) を超えると古いものから忘れる", async () => {
+  localStorage.setItem(
+    "yofukashi-seiza:hidden",
+    JSON.stringify(Array.from({ length: 500 }, (_, i) => `old-${i}`)),
+  );
+  setup();
+  const el = await render();
+  await click(star(el, "s-kinki"));
+  await click(more(el));
+  await click(menu()?.querySelector('[role="menuitem"]'));
+  const list = JSON.parse(localStorage.getItem("yofukashi-seiza:hidden") ?? "[]") as string[];
+  expect(list.length).toBe(500);
+  expect(list[0]).toBe("old-1");
+  expect(list.at(-1)).toBe("s-kinki");
+});

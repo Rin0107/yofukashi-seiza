@@ -2,7 +2,7 @@
 // 明るさは地方の距離の 3 段 (data-tier)、大きさは来た時間 (--size)。一言のある星には細い輪 (data-word)。
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { stars, type SkyStar } from "./client";
-import { myRegion, starKey } from "./device";
+import { hidden, myRegion, setHidden, starKey } from "./device";
 import { isRegion, regionLabel, tier, type RegionOrNone } from "./regions";
 import { Bubble } from "./Bubble";
 import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
@@ -10,6 +10,10 @@ import { TERMS_VERSION } from "./terms";
 
 /** 一度に見せる星の数の上限。 */
 export const SKY_MAX = 150;
+/** 「非表示にしました・元に戻す」を出しておく時間 (ms)。 */
+export const TOAST_MS = 5000;
+/** 端末に覚える非表示の数の上限 (src/device.ts の Hidden と同じ)。古いものから忘れる。 */
+const HIDDEN_MAX = 500;
 /** 自分の星の場所 (空の真ん中)。 */
 export const HOME: Pt = { x: 600, y: 600 };
 /** これより少ない動きはドラッグでなくタップ (px)。 */
@@ -28,10 +32,14 @@ type Sky = { count: number; stars: SkyStar[] };
 
 const asRegion = (r: string): RegionOrNone => (isRegion(r) ? r : "");
 
-/** 見せる星: 自分 (sky にあればその行、なければ hello の答えから) と、自分以外の星を間引いたもの。 */
-export function shownStars(me: Me, sky: Sky): SkyStar[] {
+/**
+ * 見せる星: 自分 (sky にあればその行、なければ hello の答えから) と、自分以外の星から
+ * 非表示にしたものを外して (間引く前に) 間引いたもの。自分の星は非表示にできない。
+ */
+export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyStar[] {
   const self = sky.stars.find((s) => s.id === me.id) ?? { ...me, word: null };
-  return thin([self, ...sky.stars.filter((s) => s.id !== me.id)], SKY_MAX, me.id);
+  const others = sky.stars.filter((s) => s.id !== me.id && !hide.includes(s.id));
+  return thin([self, ...others], SKY_MAX, me.id);
 }
 
 export function SkyScreen() {
@@ -42,7 +50,36 @@ export function SkyScreen() {
   const [view, setView] = useState<Pt>(HOME);
   /** 吹き出しを出す星。null なら自分の星。 */
   const [picked, setPicked] = useState<string | null>(null);
-  const shown = me && sky ? shownStars(me, sky) : [];
+  /** 非表示にした星 (端末だけ。サーバーには送らない)。 */
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() => hidden());
+  /** いま「元に戻す」を出している星。 */
+  const [undoable, setUndoable] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopToast = () => {
+    if (toastTimer.current !== null) clearTimeout(toastTimer.current);
+    toastTimer.current = null;
+  };
+  useEffect(() => stopToast, []);
+  const keepHidden = (ids: string[]) => {
+    setHiddenIds(ids);
+    setHidden(ids);
+  };
+  const hide = (id: string) => {
+    keepHidden([...hiddenIds.filter((h) => h !== id), id].slice(-HIDDEN_MAX));
+    setPicked(null);
+    setUndoable(id);
+    stopToast();
+    toastTimer.current = setTimeout(() => {
+      toastTimer.current = null;
+      setUndoable(null);
+    }, TOAST_MS);
+  };
+  const undo = () => {
+    stopToast();
+    keepHidden(hiddenIds.filter((h) => h !== undoable));
+    setUndoable(null);
+  };
+  const shown = me && sky ? shownStars(me, sky, hiddenIds) : [];
   const pos = me
     ? place(
         shown.map((s) => s.id),
@@ -174,6 +211,8 @@ export function SkyScreen() {
         })}
         {chosen && (
           <Bubble
+            key={chosen.id}
+            onHide={() => hide(chosen.id)}
             self={chosen.id === me?.id}
             region={asRegion(chosen.region)}
             arrivedAt={chosen.arrivedAt}
@@ -183,6 +222,14 @@ export function SkyScreen() {
           />
         )}
       </div>
+      {undoable !== null && (
+        <div role="status" className="toast">
+          非表示にしました{" "}
+          <button type="button" onClick={undo}>
+            元に戻す
+          </button>
+        </div>
+      )}
       <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
         ◎
       </button>
