@@ -19,7 +19,7 @@ test("AC-1: 最初の hello が 429 なら、1 分後に自分でもう一度 he
   expect(count(w, "POST hello")).toBe(2);
   expect(el.querySelector('[role="alert"]')).toBeNull();
   expect(star(el, "me")).not.toBeNull();
-  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("214 人が起きています");
 });
 
 test("AC-2: 断られ続けても、もう一度試すのは 1 分に 1 回まで", async () => {
