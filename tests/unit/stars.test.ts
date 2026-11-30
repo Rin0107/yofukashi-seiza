@@ -28,5 +28,32 @@ test("空がいっぱい (星が starsMax 個) なら、新しい端末の hello
 test("星の道でない POST は、今までどおりログインの処理に進む (401)", async () => {
   const w = world();
   expect((await w.call("POST", "clothes", { body: {} })).status).toBe(401);
-  expect((await w.call("GET", "hello")).status).toBe(401);
+});
+
+test("星の道 (sky・hello・word) でメソッドが合わないものは 404 (ログインの処理に進めない)", async () => {
+  const w = world();
+  for (const [m, path] of [
+    ["GET", "hello"],
+    ["GET", "word"],
+    ["POST", "word"],
+    ["DELETE", "sky"],
+  ] as const) {
+    const r = await w.call(m, path, m === "GET" ? {} : { body: {} });
+    expect(r.status).toBe(404);
+    expect(r.body).toEqual({ error: "見つからない" });
+  }
+});
+
+test("一言: 形が違えば 400、制御文字は「改行は使えません」、答えは no-store", async () => {
+  const w = world();
+  await w.hello(1);
+  const bad = await w.call("PUT", "word", { body: { key: "short", word: "a", terms: 1 } });
+  expect(bad.status).toBe(400);
+  expect(bad.body).toEqual({ error: "形が違う" });
+  expect(bad.headers.get("Cache-Control")).toBe("no-store");
+  const tab = await w.word(1, "タブ\tあり");
+  expect(tab.body).toEqual({ error: "改行は使えません" });
+  const del = await w.call("DELETE", "word", { body: { key: 1 } });
+  expect(del.status).toBe(400);
+  expect(del.body).toEqual({ error: "形が違う" });
 });

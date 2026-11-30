@@ -42,6 +42,9 @@
 | DELETE | `/api/outfits/:id` | 消す |
 | GET | `/api/export` | 服 (写真つき) とコーデの JSON |
 | POST | `/api/hello` | 星を灯す (ログインなし)。`{key, region, terms}` → `{id, arrivedAt, region}`。1 時間に 120 回まで (429)、空がいっぱいなら 503。`Cache-Control: no-store` |
+| GET | `/api/sky` | 空 (ログインなし)。`{count, stars: [{id, region, word, arrivedAt}]}`。星は 4 つの欄だけ (zod の strict で確かめてから返す。owner は出さない)。10 分見ていない星は数えない。`Cache-Control: no-store` |
+| PUT | `/api/word` | 一言を置く (ログインなし、ひとり 1 つで入れ替わる)。`{key, word, terms}` → `{ok: true}`。検査の順: 形 (400 形が違う) → 規約の版 (403) → 前後の空白を落として空か 26 字以上 (400 ひとことは 25 字まで) → 改行などの制御文字 (400) → 個人が分かる文 (`src/pii.ts`、400 で種類を返す) → 回数 (同じ端末 1 時間に 10 回・全員 600 回、429) → 記録して置く (星がなければ 404)。`Cache-Control: no-store` |
+| DELETE | `/api/word` | 自分の一言を消す。`{key}` → `{ok: true}`、星がなければ 404。`Cache-Control: no-store` |
 
 GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache-Control: private, no-store`。
 
