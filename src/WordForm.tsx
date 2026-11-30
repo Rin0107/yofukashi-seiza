@@ -64,6 +64,13 @@ export function WordForm({ word, onWord }: WordFormProps) {
           {error}
         </p>
       )}
+      {word !== null && (
+        <div className="word-tools">
+          <button type="button" className="word-clear" disabled={busy} onClick={() => void clear()}>
+            ひとことを消す
+          </button>
+        </div>
+      )}
       <input
         aria-label="ひとこと"
         maxLength={WORD_MAX}
@@ -79,11 +86,6 @@ export function WordForm({ word, onWord }: WordFormProps) {
       <button type="submit" aria-label="置く" disabled={value.trim() === "" || busy}>
         ↑
       </button>
-      {word !== null && (
-        <button type="button" className="word-clear" disabled={busy} onClick={() => void clear()}>
-          ひとことを消す
-        </button>
-      )}
     </form>
   );
 }

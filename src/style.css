@@ -400,17 +400,23 @@ main {
 .word-form button:disabled {
   opacity: 0.45;
 }
+/* 「ひとことを消す」: 入力欄の上の行の右に、小さな文字のボタン (入力欄と ↑ はいつも同じ 1 行) */
+.word-tools {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
 .word-form .word-clear {
-  order: -1;
   width: auto;
   height: auto;
   border-radius: var(--r-pill);
   min-height: 2.75rem;
-  padding: 0 1rem;
-  margin-left: auto;
-  border: 1px solid #fff8e1;
-  background: #0b1026;
-  color: #fff8e1;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
 }
 .word-error {
   order: -2;
@@ -434,9 +440,9 @@ main {
   color: #2a4a7a;
 }
 [data-sky="day"] .word-form .word-clear {
-  border-color: #0b1026;
-  background: #6fa8dc;
-  color: #0b1026;
+  color: var(--day-muted);
+  background: none;
+  border: 0;
 }
 [data-sky="day"] .word-count {
   color: #0b1026;
