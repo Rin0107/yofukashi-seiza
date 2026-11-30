@@ -58,6 +58,17 @@ export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyS
 }
 
 /** サーバーが「規約に同意していない」と答えた (規約の版が上がった)。 */
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** 見出しの日時「11月27日 2:14」(端末の時計)。 */
+export const clockText = (t: number) => {
+  const d = new Date(t);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${pad2(d.getMinutes())}`;
+};
+/** time 要素の datetime「YYYY-MM-DDTHH:mm」(端末の時計)。 */
+export const clockDateTime = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
 const termsChanged = (e: unknown) => e instanceof ApiError && e.status === 403;
 
 export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = {}) {
@@ -341,14 +352,16 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
             </button>
           </p>
         ) : sky && me ? (
-          day ? (
-            <>{sky.count} 人がいます</>
-          ) : (
-            <>今 {sky.count} 人起きてる</>
-          )
+          <span className="count-line">
+            <b className="count">{sky.count}</b>{" "}
+            <small className="count-label">{day ? "人がいます" : "人が起きています"}</small>
+          </span>
         ) : (
           <p aria-live="polite">空を読んでいます…</p>
         )}
+        <time className="clock" dateTime={clockDateTime(now)}>
+          {clockText(now)}
+        </time>
         {/* 印 (⚙) は CSS の ::before で出す (見出しの文字に混ぜない) */}
         <button
           ref={gearRef}
