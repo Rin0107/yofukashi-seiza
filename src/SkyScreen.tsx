@@ -9,6 +9,7 @@ import { Bubble } from "./Bubble";
 import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
 import { skyPhase } from "./sun";
 import { TERMS_VERSION } from "./terms";
+import { WordForm } from "./WordForm";
 
 /** 一度に見せる星の数の上限。 */
 export const SKY_MAX = 150;
@@ -92,7 +93,17 @@ export function SkyScreen() {
     keepHidden(hiddenIds.filter((h) => h !== undoable));
     setUndoable(null);
   };
-  const shown = me && sky ? shownStars(me, sky, hiddenIds) : [];
+  /** 自分で置いた・消した一言 (undefined なら空の答えのまま)。次に空を読むまでの間も画面に出す。 */
+  const [myWord, setMyWord] = useState<string | null | undefined>(undefined);
+  const shown = (me ? shownStars(me, sky ?? { count: 0, stars: [] }, hiddenIds) : []).map((s) =>
+    s.id === me?.id && myWord !== undefined ? { ...s, word: myWord } : s,
+  );
+  const selfWord = shown.find((s) => s.id === me?.id)?.word ?? null;
+  /** 一言を置いた・消した: 自分の星の一言を変えて、吹き出しを自分の星にする。 */
+  const onWord = (w: string | null) => {
+    setMyWord(w);
+    setPicked(null);
+  };
   const pos = me
     ? place(
         shown.map((s) => s.id),
@@ -317,6 +328,7 @@ export function SkyScreen() {
           </button>
         </div>
       )}
+      <WordForm word={selfWord} onWord={onWord} />
       <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
         ◎
       </button>
