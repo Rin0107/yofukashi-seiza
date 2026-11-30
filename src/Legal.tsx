@@ -86,7 +86,7 @@ export function LegalDialog({ kind, onClose }: { kind: "terms" | "privacy"; onCl
       <div className="dialog-body">
         <h2>{title}</h2>
         {kind === "terms" ? <Terms /> : <Privacy />}
-        <button type="button" onClick={onClose}>
+        <button type="button" className="btn-primary" onClick={onClose}>
           閉じる
         </button>
       </div>

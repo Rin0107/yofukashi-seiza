@@ -31,10 +31,10 @@ export function Consent({ onDone }: { onDone: () => void }) {
       <p>夜中に起きている誰かが、名前のない星になって灯ります。ログインはいりません。</p>
       <RegionPicker value={region} onChange={setRegion} />
       <p className="consent-docs">
-        <button type="button" onClick={(e) => openLegal("terms", e)}>
+        <button type="button" className="btn-quiet" onClick={(e) => openLegal("terms", e)}>
           利用規約
         </button>
-        <button type="button" onClick={(e) => openLegal("privacy", e)}>
+        <button type="button" className="btn-quiet" onClick={(e) => openLegal("privacy", e)}>
           プライバシーポリシー
         </button>
       </p>
