@@ -82,9 +82,26 @@ main {
   background: #fff8e1;
   animation: light-up 1.2s ease-out 1;
 }
+/* 開いているあいだに来た星: ふわっと現れる。位置は button の transform なので scale で。明るさの opacity は触らない */
+.star[data-new] {
+  animation: arrive 1.6s ease-out 1;
+}
+@keyframes arrive {
+  from {
+    scale: 0.2;
+    filter: brightness(2.5);
+  }
+  to {
+    scale: 1;
+    filter: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-self],
   [data-self]::before {
+    animation: none;
+  }
+  .star[data-new] {
     animation: none;
   }
 }

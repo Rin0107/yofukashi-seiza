@@ -68,6 +68,10 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   });
   const [me, setMe] = useState<Me | null>(null);
   const [sky, setSky] = useState<Sky | null>(null);
+  /** 前に読んだ空にいた星。null ならまだ一度も読んでいない。 */
+  const seen = useRef<Set<string> | null>(null);
+  /** 前に読んだ空にいなかった (開いているあいだに来た) 星。現れる動きを付ける。 */
+  const [fresh, setFresh] = useState<string[]>([]);
   /** 最初の hello が失敗した理由。null なら失敗していない。 */
   const [helloError, setHelloError] = useState<string | null>(null);
   /** 最初の sky が失敗した (まだ空が読めていない)。 */
@@ -196,9 +200,22 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
       },
     );
   };
+  /** 自分の星の id (空を読む effect から見るため ref に置く)。 */
+  const meId = useRef<string | null>(null);
+  useEffect(() => {
+    meId.current = me?.id ?? null;
+  });
+  /** 読んだ空を受け取る。最初の空はどれも新しくない。2 回目からは、前の空にいなかった星 (自分以外) が新しい。 */
+  const applySky = (s: Sky) => {
+    const ids = s.stars.map((x) => x.id);
+    const before = seen.current;
+    setFresh(before === null ? [] : ids.filter((id) => !before.has(id) && id !== meId.current));
+    seen.current = new Set(ids);
+    setSky(s);
+  };
   useEffect(() => {
     firstHello();
-    stars.sky().then(setSky, () => {
+    stars.sky().then(applySky, () => {
       console.error("空を読めなかった");
       setFailed(true);
     });
@@ -219,7 +236,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     const reread = () => {
       stars.sky().then(
         (s) => {
-          setSky(s);
+          applySky(s);
           setFailed(false);
         },
         () => undefined,
@@ -358,6 +375,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
               data-star={s.id}
               data-self={isSelf ? "" : undefined}
               data-word={s.word !== null ? "" : undefined}
+              data-new={fresh.includes(s.id) ? "" : undefined}
               data-tier={t}
               aria-label={isSelf ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
               style={style as CSSProperties}
