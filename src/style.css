@@ -229,12 +229,20 @@ main {
   box-shadow: 0 0 4px 1px #fff8e1;
 }
 .sky-header {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 1;
-  padding-top: calc(8px + env(safe-area-inset-top));
-  padding-right: 3.25rem;
-  padding-left: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(16px + 2.75rem) 0 16px;
   color: var(--ink);
+}
+.sky-header p {
+  margin: 0;
 }
 .sky-header button {
   min-height: 2.75rem;
@@ -427,8 +435,8 @@ main {
 /* 設定: 上の右の ⚙ と、下から出るシート。規約とポリシー (.dialog) はシートの上に重ねる */
 .sky-header .settings {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: env(safe-area-inset-top);
+  right: 8px;
   min-width: 2.75rem;
   height: 2.75rem;
   padding: 0;
