@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { SKY } from "../../src/worker/db";
 import { ownerOf } from "../../src/worker/stars";
-import { NOW, world } from "./plan/worker-harness";
+import { key, NOW, world } from "./plan/worker-harness";
 
 test("ownerOf は SHA-256 の 16 進 64 字 (同じ合言葉なら同じ値、違えば違う値)", async () => {
   const a = await ownerOf("A".repeat(43));
@@ -56,4 +56,14 @@ test("一言: 形が違えば 400、制御文字は「改行は使えません�
   const del = await w.call("DELETE", "word", { body: { key: 1 } });
   expect(del.status).toBe(400);
   expect(del.body).toEqual({ error: "形が違う" });
+});
+
+test("Spec_OwnerOnly: ほかの端末の一言は変えられず、消せない", async () => {
+  const w = world();
+  await w.hello(1);
+  await w.word(1, "眠れない");
+  // 端末 2 の合言葉で PUT・DELETE しても、端末 2 の星はないので 404。端末 1 の一言は残る
+  expect((await w.word(2, "書きかえ")).status).toBe(404);
+  expect((await w.call("DELETE", "word", { body: { key: key(2) } })).status).toBe(404);
+  expect(w.d1.rows("SELECT word FROM stars")).toEqual([{ word: "眠れない" }]);
 });
