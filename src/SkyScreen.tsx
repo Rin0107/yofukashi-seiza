@@ -95,7 +95,7 @@ export function SkyScreen() {
   };
   /** 自分で置いた・消した一言 (undefined なら空の答えのまま)。次に空を読むまでの間も画面に出す。 */
   const [myWord, setMyWord] = useState<string | null | undefined>(undefined);
-  const shown = (me && sky ? shownStars(me, sky, hiddenIds) : []).map((s) =>
+  const shown = (me ? shownStars(me, sky ?? { count: 0, stars: [] }, hiddenIds) : []).map((s) =>
     s.id === me?.id && myWord !== undefined ? { ...s, word: myWord } : s,
   );
   const selfWord = shown.find((s) => s.id === me?.id)?.word ?? null;
