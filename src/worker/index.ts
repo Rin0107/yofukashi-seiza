@@ -37,6 +37,8 @@ export async function route(req: Request, env: Env, now: number): Promise<Respon
   const store = new Store(env);
   const s = await handleStars(req, path, store, now);
   if (s) return s;
+  // 星の道で、メソッドが合わないものは 404 (ログインの処理に進めない)
+  if (path === "sky" || path === "hello" || path === "word") return json({ error: "見つからない" }, 404);
 
   if (req.method === "POST" && path === "auth/register/options") {
     const p = Begin.safeParse(await readJson(req));
