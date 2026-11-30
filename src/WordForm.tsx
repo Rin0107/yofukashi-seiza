@@ -1,4 +1,4 @@
-// 一言を置く欄: 下に固定。25 字まで・字数を「n/25」で出す。ひとり 1 つ (置くと入れ替わる)。
+// 一言を置く欄: 下に固定。25 字まで・打っているときだけ字数を「n/25」で出す。送るのは金色の丸い ↑ (名前は「置く」)。ひとり 1 つ (置くと入れ替わる)。
 // 個人が分かる文 (src/pii.ts) は、送る前に端末で止める。サーバーが断ったら、その文を出して入力は残す。
 import { useState, type FormEvent } from "react";
 import { ApiError, stars } from "./client";
@@ -64,24 +64,28 @@ export function WordForm({ word, onWord }: WordFormProps) {
           {error}
         </p>
       )}
+      {word !== null && (
+        <div className="word-tools">
+          <button type="button" className="word-clear" disabled={busy} onClick={() => void clear()}>
+            ひとことを消す
+          </button>
+        </div>
+      )}
       <input
         aria-label="ひとこと"
         maxLength={WORD_MAX}
-        placeholder="ひとこと (25 字まで)"
+        placeholder="ひとこと"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
-      <span className="word-count">
-        {[...value].length}/{WORD_MAX}
-      </span>
-      <button type="submit" disabled={value.trim() === "" || busy}>
-        置く
-      </button>
-      {word !== null && (
-        <button type="button" className="word-clear" disabled={busy} onClick={() => void clear()}>
-          ひとことを消す
-        </button>
+      {value !== "" && (
+        <span className="word-count">
+          {[...value].length}/{WORD_MAX}
+        </span>
       )}
+      <button type="submit" aria-label="置く" disabled={value.trim() === "" || busy}>
+        ↑
+      </button>
     </form>
   );
 }
