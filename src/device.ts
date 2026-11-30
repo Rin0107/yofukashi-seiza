@@ -33,6 +33,11 @@ export function setAgreed(v: number): void {
   save("agreed", v);
 }
 
+/** 規約の版が上がった (サーバーが 403): 端末の同意を消して、もう一度同意をもらう。地方は残す。 */
+export function clearAgreed(): void {
+  save("agreed", 0);
+}
+
 export function myRegion(): RegionOrNone {
   return load("region", MyRegion, "") as RegionOrNone;
 }
