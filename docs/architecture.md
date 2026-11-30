@@ -15,7 +15,7 @@
   - `db.ts` (守り) — D1 に触れる唯一の場所。全部 userId で絞る (星は owner で絞る)
   - `auth.ts` (守り) — パスキーの登録とログイン (@simplewebauthn/server)。問題は D1 に 5 分
   - `session.ts` (守り) — `__Host-sid` Cookie と、D1 の指紋 (SHA-256)
-  - `photo.ts` (守り) — 写真の検査 (WebP/JPEG・300KB・Exif/XMP/IPTC なし)
+  - `photo.ts` (守り) — 雛形の名残。写真の検査 (WebP/JPEG・300KB・Exif/XMP/IPTC なし)。写真を受け取る道はもうない (#64)。守りの部分なので工場からは消さない
   - `security.ts` (守り) — 守りのヘッダー
 - 画面 (`src/`)
   - 決まり (純粋な関数): `pii.ts` (個人が分かる文を見つける)・`regions.ts`
@@ -43,9 +43,9 @@ GET 以外は `Origin` が `env.ORIGIN` と同じときだけ。応答は `Cache
 
 ## 仕様との対応
 
-- `spec/Access.tla` の `OwnerOnly` — `tests/unit/db.test.ts`・`worker.test.ts` の `Spec_OwnerOnly`
+- `spec/Access.tla` の `OwnerOnly` — `tests/unit/stars.test.ts` の `Spec_OwnerOnly` (ほかの端末の一言は変えられず、消せない)
 - `spec/Access.tla` の `NoExpiredAccess` — `tests/unit/db.test.ts` の `Spec_NoExpiredAccess`
-- `spec/recommend.smt2` — `tests/unit/recommend.test.ts` の PBT (寒いほど下がらない)
+- `spec/recommend.smt2` — 雛形 (服のおすすめ) の名残。対応する `recommend.ts` とテストは #63 で消した。spec は守りの部分なので残っている
 
 ## 配り方
 
@@ -56,4 +56,5 @@ Cloudflare で動くのは版固定の wrangler だけ (工場の書いたコー
 ## 決めたこと
 
 - 2026-11-15 ログインはパスキーだけ (Google 認証は OAuth の secret とメールが付くのでやめた)。持ち主の決定
-- 2026-11-15 服は写真で登録 (持ち主の指定)。R2 は無料でもカードが要るので、D1 に 1 枚 300KB まで
+- 2026-11-15 (履歴) 雛形の服のアプリでは、服は写真で登録 (D1 に 1 枚 300KB まで)。このアプリでは使わない
+- 2026-11-30 雛形の服・コーデの表と API を外した (migrations/0003_drop_clothes.sql、#64)

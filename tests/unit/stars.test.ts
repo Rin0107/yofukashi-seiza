@@ -61,9 +61,16 @@ test("一言: 形が違えば 400、制御文字は「改行は使えません�
 test("Spec_OwnerOnly: ほかの端末の一言は変えられず、消せない", async () => {
   const w = world();
   await w.hello(1);
+  await w.hello(2, "近畿", NOW + 1);
   await w.word(1, "眠れない");
-  // 端末 2 の合言葉で PUT・DELETE しても、端末 2 の星はないので 404。端末 1 の一言は残る
-  expect((await w.word(2, "書きかえ")).status).toBe(404);
-  expect((await w.call("DELETE", "word", { body: { key: key(2) } })).status).toBe(404);
-  expect(w.d1.rows("SELECT word FROM stars")).toEqual([{ word: "眠れない" }]);
+  // 端末 2 が PUT・DELETE しても、効くのは端末 2 の星だけ。端末 1 の一言は残る
+  expect((await w.word(2, "書きかえ")).status).toBe(200);
+  const rows = () => w.d1.rows("SELECT word FROM stars ORDER BY arrived_at");
+  expect(rows()).toEqual([{ word: "眠れない" }, { word: "書きかえ" }]);
+  expect((await w.call("DELETE", "word", { body: { key: key(2) } })).body).toEqual({ ok: true });
+  expect(rows()).toEqual([{ word: "眠れない" }, { word: null }]);
+  // 星のない端末 3 は、誰の一言にも届かない
+  expect((await w.word(3, "よその星")).status).toBe(404);
+  expect((await w.call("DELETE", "word", { body: { key: key(3) } })).status).toBe(404);
+  expect(rows()).toEqual([{ word: "眠れない" }, { word: null }]);
 });
