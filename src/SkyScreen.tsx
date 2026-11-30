@@ -9,7 +9,10 @@ import { Bubble } from "./Bubble";
 import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt } from "./sky";
 import { skyPhase } from "./sun";
 import { TERMS_VERSION } from "./terms";
+import { WordForm } from "./WordForm";
 
+/** hello の答えが来るまでの、端末の中だけの自分の星の id。 */
+export const LOCAL_ME = "local";
 /** 一度に見せる星の数の上限。 */
 export const SKY_MAX = 150;
 /** 「非表示にしました・元に戻す」を出しておく時間 (ms)。 */
@@ -27,6 +30,8 @@ const STEP_MS = 16;
 export const HELLO_MS = 2 * 60_000;
 /** 空を読み直す間隔 (ms)。 */
 export const SKY_MS = 60_000;
+/** 最初の hello が断られたとき、自分でもう一度試すまでの時間 (ms)。 */
+export const RETRY_MS = 60_000;
 /** 空の色 (theme-color)。src/style.css の .sky と同じ。 */
 export const SKY_COLOR = { night: "#0b1026", day: "#6fa8dc" } as const;
 /** 最初の hello が失敗して、理由がわからないときに出す文。 */
@@ -52,7 +57,15 @@ export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyS
   return thin([self, ...others], SKY_MAX, me.id);
 }
 
-export function SkyScreen() {
+/** サーバーが「規約に同意していない」と答えた (規約の版が上がった)。 */
+const termsChanged = (e: unknown) => e instanceof ApiError && e.status === 403;
+
+export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = {}) {
+  /** 規約が変わったときに呼ぶもの (いつも最新を。hello の effect を呼び直さないよう ref に置く)。 */
+  const termsRef = useRef(onTermsChanged);
+  useEffect(() => {
+    termsRef.current = onTermsChanged;
+  });
   const [me, setMe] = useState<Me | null>(null);
   const [sky, setSky] = useState<Sky | null>(null);
   /** 最初の hello が失敗した理由。null なら失敗していない。 */
@@ -92,13 +105,25 @@ export function SkyScreen() {
     keepHidden(hiddenIds.filter((h) => h !== undoable));
     setUndoable(null);
   };
-  const shown = me && sky ? shownStars(me, sky, hiddenIds) : [];
-  const pos = me
-    ? place(
-        shown.map((s) => s.id),
-        me.id,
-      )
-    : {};
+  /** 自分で置いた・消した一言 (undefined なら空の答えのまま)。次に空を読むまでの間も画面に出す。 */
+  const [myWord, setMyWord] = useState<string | null | undefined>(undefined);
+  const [mine, setMine] = useState(() => myRegion());
+  const [now] = useState(() => Date.now());
+  /** 自分の星: hello が通ればサーバーの星、まだ (または断られた) なら端末の中だけの星。開いた瞬間から真ん中に灯す。 */
+  const self: Me = me ?? { id: LOCAL_ME, arrivedAt: now, region: mine };
+  const shown = shownStars(self, sky ?? { count: 0, stars: [] }, hiddenIds).map((s) =>
+    s.id === self.id && myWord !== undefined ? { ...s, word: myWord } : s,
+  );
+  const selfWord = shown.find((s) => s.id === self.id)?.word ?? null;
+  /** 一言を置いた・消した: 自分の星の一言を変えて、吹き出しを自分の星にする。 */
+  const onWord = (w: string | null) => {
+    setMyWord(w);
+    setPicked(null);
+  };
+  const pos = place(
+    shown.map((s) => s.id),
+    self.id,
+  );
   const grab = useRef<Grab | null>(null);
   const homing = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopHoming = () => {
@@ -154,11 +179,25 @@ export function SkyScreen() {
       setView({ x: mod(from.x + dx * t, WORLD.w), y: mod(from.y + dy * t, WORLD.h) });
     }, STEP_MS);
   };
+  /** 最初の hello。通れば知らせを消す。403 (規約) なら同意の画面へ戻し、ほかの失敗は理由を出す。 */
+  const firstHello = () => {
+    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(
+      (m) => {
+        setMe(m);
+        setHelloError(null);
+      },
+      (e: unknown) => {
+        if (termsChanged(e)) {
+          termsRef.current?.();
+          return;
+        }
+        console.error("空に入れなかった");
+        setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
+      },
+    );
+  };
   useEffect(() => {
-    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, (e: unknown) => {
-      console.error("空に入れなかった");
-      setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
-    });
+    firstHello();
     stars.sky().then(setSky, () => {
       console.error("空を読めなかった");
       setFailed(true);
@@ -170,7 +209,9 @@ export function SkyScreen() {
   useEffect(() => {
     if (!ready) return;
     const hello = setInterval(() => {
-      stars.hello(starKey(), myRegion(), TERMS_VERSION).catch(() => undefined);
+      stars.hello(starKey(), myRegion(), TERMS_VERSION).catch((e: unknown) => {
+        if (termsChanged(e)) termsRef.current?.();
+      });
     }, HELLO_MS);
     const sky = setInterval(() => {
       stars.sky().then(
@@ -191,7 +232,14 @@ export function SkyScreen() {
     setFailed(false);
     setTries((n) => n + 1);
   };
-  const [mine, setMine] = useState(() => myRegion());
+  // 最初の hello が断られているあいだ (403 の規約は同意の画面に戻るのでここに来ない)、1 分ごとに自分でもう一度。
+  // timer から直接 hello する (画面の描き直しを待たない)。通れば helloError が null になって止まる。1 分に 1 回まで。
+  const failing = helloError !== null;
+  useEffect(() => {
+    if (!failing) return;
+    const t = setInterval(firstHello, RETRY_MS);
+    return () => clearInterval(t);
+  }, [failing]);
   const [settings, setSettings] = useState(false);
   /** 地方を変えた hello の連番。続けて変えたとき、最後の呼び出しの答えだけを使う。 */
   const regionSeq = useRef(0);
@@ -208,6 +256,10 @@ export function SkyScreen() {
         if (seq === regionSeq.current) setMe(m);
       },
       (e: unknown) => {
+        if (termsChanged(e)) {
+          termsRef.current?.();
+          return;
+        }
         if (e instanceof ApiError || e instanceof TypeError) console.warn("地方を変えて灯し直せなかった");
         else console.error("地方を変えて灯し直すところで想定外の失敗");
       },
@@ -219,11 +271,10 @@ export function SkyScreen() {
     setUndoable(null);
     keepHidden([]);
   };
-  const [now] = useState(() => Date.now());
   /** 星の場所 (画面の真ん中から、px)。 */
   const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
   const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
-  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
+  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === self.id);
   // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。描くたびに空の色を合わせる
   const phase = skyPhase(new Date(), mine);
   const day = phase === "day";
@@ -271,7 +322,7 @@ export function SkyScreen() {
         onPointerCancel={onPointerCancel}
       >
         {shown.map((s) => {
-          const self = s.id === me?.id;
+          const isSelf = s.id === self.id;
           const t = tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
           // 昼の雲は opacity を使わない (重なっても色が変わらないよう、白さは CSS の color-mix で)
@@ -287,10 +338,10 @@ export function SkyScreen() {
               type="button"
               className={day ? "cloud" : "star"}
               data-star={s.id}
-              data-self={self ? "" : undefined}
+              data-self={isSelf ? "" : undefined}
               data-word={s.word !== null ? "" : undefined}
               data-tier={t}
-              aria-label={self ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
+              aria-label={isSelf ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
               style={style as CSSProperties}
               onClick={() => setPicked(s.id)}
             />
@@ -300,7 +351,7 @@ export function SkyScreen() {
           <Bubble
             key={chosen.id}
             onHide={() => hide(chosen.id)}
-            self={chosen.id === me?.id}
+            self={chosen.id === self.id}
             region={asRegion(chosen.region)}
             arrivedAt={chosen.arrivedAt}
             now={now}
@@ -317,6 +368,7 @@ export function SkyScreen() {
           </button>
         </div>
       )}
+      <WordForm word={selfWord} onWord={onWord} />
       <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
         ◎
       </button>
