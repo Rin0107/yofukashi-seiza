@@ -55,7 +55,15 @@ export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyS
   return thin([self, ...others], SKY_MAX, me.id);
 }
 
-export function SkyScreen() {
+/** サーバーが「規約に同意していない」と答えた (規約の版が上がった)。 */
+const termsChanged = (e: unknown) => e instanceof ApiError && e.status === 403;
+
+export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = {}) {
+  /** 規約が変わったときに呼ぶもの (いつも最新を。hello の effect を呼び直さないよう ref に置く)。 */
+  const termsRef = useRef(onTermsChanged);
+  useEffect(() => {
+    termsRef.current = onTermsChanged;
+  });
   const [me, setMe] = useState<Me | null>(null);
   const [sky, setSky] = useState<Sky | null>(null);
   /** 最初の hello が失敗した理由。null なら失敗していない。 */
@@ -171,6 +179,10 @@ export function SkyScreen() {
   };
   useEffect(() => {
     stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, (e: unknown) => {
+      if (termsChanged(e)) {
+        termsRef.current?.();
+        return;
+      }
       console.error("空に入れなかった");
       setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
     });
@@ -185,7 +197,9 @@ export function SkyScreen() {
   useEffect(() => {
     if (!ready) return;
     const hello = setInterval(() => {
-      stars.hello(starKey(), myRegion(), TERMS_VERSION).catch(() => undefined);
+      stars.hello(starKey(), myRegion(), TERMS_VERSION).catch((e: unknown) => {
+        if (termsChanged(e)) termsRef.current?.();
+      });
     }, HELLO_MS);
     const sky = setInterval(() => {
       stars.sky().then(
@@ -222,6 +236,10 @@ export function SkyScreen() {
         if (seq === regionSeq.current) setMe(m);
       },
       (e: unknown) => {
+        if (termsChanged(e)) {
+          termsRef.current?.();
+          return;
+        }
         if (e instanceof ApiError || e instanceof TypeError) console.warn("地方を変えて灯し直せなかった");
         else console.error("地方を変えて灯し直すところで想定外の失敗");
       },
