@@ -42,7 +42,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreedBox(e.target.checked)} />{" "}
         利用規約とプライバシーポリシーに同意する
       </label>
-      <button type="button" disabled={!agreed} onClick={start}>
+      <button type="button" className="start" disabled={!agreed} onClick={start}>
         はじめる
       </button>
       {legal && <LegalDialog kind={legal} onClose={closeLegal} />}

@@ -4,11 +4,19 @@
 }
 body {
   margin: 0;
+  background: #0b1026;
 }
 main {
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
+}
+/* 同意の画面: 案 D の夜の色。画面いっぱい */
+.consent {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background: #0b1026;
+  color: #fff8e1;
 }
 .consent fieldset {
   display: flex;
@@ -23,12 +31,38 @@ main {
   display: flex;
   gap: 0.5rem;
 }
+.consent-docs button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff8e1;
+  text-decoration: underline;
+  font: inherit;
+}
+.consent input {
+  accent-color: #ffd27a;
+}
+/* 「はじめる」: 夜の上の、丸い明るいボタン */
+.consent .start {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  background: #fff8e1;
+  color: #0b1026;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+}
+.consent .start:disabled {
+  opacity: 0.45;
+}
 .dialog {
   position: fixed;
   inset: 0;
   overflow-y: auto;
-  background: Canvas;
-  color: CanvasText;
+  background: #0b1026;
+  color: #fff8e1;
   padding: 1rem;
 }
 .dialog-body {
@@ -38,6 +72,11 @@ main {
 }
 .dialog button {
   min-height: 2.75rem;
+  background: #fff8e1;
+  color: #0b1026;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 1.5rem;
 }
 .sky {
   position: fixed;
