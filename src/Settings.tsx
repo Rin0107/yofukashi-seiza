@@ -38,19 +38,19 @@ export function Settings({ region, onRegion, onShowAll, onClose }: SettingsProps
         <h2>設定</h2>
         <RegionPicker value={region} onChange={onRegion} />
         <p className="sheet-row">
-          <button type="button" onClick={(e) => openLegal("terms", e)}>
+          <button type="button" className="btn-quiet" onClick={(e) => openLegal("terms", e)}>
             利用規約
           </button>
-          <button type="button" onClick={(e) => openLegal("privacy", e)}>
+          <button type="button" className="btn-quiet" onClick={(e) => openLegal("privacy", e)}>
             プライバシーポリシー
           </button>
         </p>
         <p className="sheet-row">
-          <button type="button" onClick={onShowAll}>
+          <button type="button" className="btn-quiet" onClick={onShowAll}>
             非表示をすべて戻す
           </button>
         </p>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="btn-primary" onClick={onClose}>
           閉じる
         </button>
       </div>

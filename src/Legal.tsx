@@ -43,12 +43,13 @@ function Privacy() {
           端末の合言葉 (星を灯すときに送ります。サーバーは SHA-256
           にした値だけを残し、合言葉そのものは残しません)
         </li>
-        <li>選んだ地方</li>
+        <li>選んだ地方 (星を灯すときに送ります)</li>
         <li>一言 (25 字まで)</li>
         <li>来た時刻</li>
       </ul>
       <h3>集めないもの</h3>
       <p>名前・メールアドレス・電話番号・IP アドレス・位置・端末の情報は集めません。</p>
+      <p>ログインはなく、Cookie も使いません。</p>
       <h3>使い道</h3>
       <p>今起きている人の数と星を見せるため、送る回数の上限のためだけに使います。</p>
       <h3>置く場所</h3>
@@ -63,7 +64,8 @@ function Privacy() {
       <p>集めたものは第三者に渡しません。</p>
       <h3>この端末の中だけ</h3>
       <p>
-        同意・選んだ地方・非表示にした星は、この端末の中だけに置き、送りません。合言葉もこの端末に置き、星を灯すときだけ送ります。
+        同意と非表示にした星は、この端末の中だけに置き、送りません。合言葉もこの端末に置き、星を灯すときだけ送ります。選んだ地方は、星を灯すときに送り、星と一緒に置きます
+        (星が消えると一緒に消えます)。
       </p>
       <h3>問い合わせ</h3>
       <p>アプリの中の問い合わせフォームで受け付けます (準備ができるまでは公開しません)。</p>
@@ -84,7 +86,7 @@ export function LegalDialog({ kind, onClose }: { kind: "terms" | "privacy"; onCl
       <div className="dialog-body">
         <h2>{title}</h2>
         {kind === "terms" ? <Terms /> : <Privacy />}
-        <button type="button" onClick={onClose}>
+        <button type="button" className="btn-primary" onClick={onClose}>
           閉じる
         </button>
       </div>

@@ -14,8 +14,8 @@ export function RegionPicker({
     <fieldset aria-label="あなたの地方" className="region-picker">
       <legend>あなたの地方</legend>
       {CHOICES.map((r) => (
-        <label key={r === "" ? "none" : r}>
-          <input type="radio" name="region" checked={value === r} onChange={() => onChange(r)} />{" "}
+        <label key={r === "" ? "none" : r} className="chip">
+          <input type="radio" name="region" checked={value === r} onChange={() => onChange(r)} />
           {regionLabel(r)}
         </label>
       ))}
