@@ -342,13 +342,15 @@ main {
 }
 .menu {
   position: absolute;
-  top: 24px;
-  right: 4px;
+  top: calc(100% + 6px);
+  right: 0;
   z-index: 2;
+  min-width: 80px;
   padding: 4px;
-  border-radius: 8px;
-  background: #0b1026;
-  box-shadow: 0 0 0 1px #fff8e1;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-card);
+  background: var(--pop);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
   pointer-events: auto;
 }
 .menu [role="menuitem"] {
@@ -356,10 +358,19 @@ main {
   min-height: 2.75rem;
   padding: 0 12px;
   border: 0;
+  border-radius: 8px;
   background: none;
-  color: #fff8e1;
+  color: var(--ink);
   font: inherit;
   text-align: left;
+}
+[data-sky="day"] .menu {
+  background: #ffffff;
+  border-color: #d5e0ee;
+  box-shadow: 0 8px 20px rgba(40, 70, 120, 0.2);
+}
+[data-sky="day"] .menu [role="menuitem"] {
+  color: var(--day-ink);
 }
 .toast {
   position: fixed;

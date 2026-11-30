@@ -51,6 +51,7 @@
 - 戻るボタン (`.home`、`button[aria-label="自分の星へ戻る"]`): 下の台 (`.dock`) の中で、一言の欄の上の右端に浮く 44px の丸。中は金色の「◎」(1.1rem)。夜は半透明の暗いガラス (地 rgba(18, 21, 40, 0.7)・枠 1px `var(--glass-line)`・`backdrop-filter: blur(4px)`・字 `var(--gold)`)、昼は白いガラス (地 `var(--day-glass)`・枠 rgba(255, 255, 255, 0.9)・字 `var(--day-accent)`)。空の外に置くので、押してもドラッグにならない
 - 吹き出し (`.bubble`、`src/Bubble.tsx`): 見本 案 D の半透明のガラス。夜は地 `var(--glass)`・枠 1px `var(--glass-line)`・`backdrop-filter: blur(4px)`・角 `var(--r-card)`・余白 8px 12px 9px。字は `var(--ink)`・13px・行の高さ 1.55・字間 0.01em。一言のない吹き出し (「こんばんは」) は地をもっと淡く (rgba(230, 232, 244, 0.07))。昼は白いガラス (地 `var(--day-glass)`・枠 rgba(255, 255, 255, 0.95)・字 `var(--day-ink)`)
   - 字の段: 見出しの行 (`.bubble-meta`) は `var(--muted)` (昼 `var(--day-muted)`)・10px・字間 0.04em・行の高さ 1.4 / 一言 (`.bubble-word`) は吹き出しの 13px / 「こんばんは」は一言より淡く小さめ
+- メニュー (`.menu`、`role="menu"`): ⋯ を押すと出る小さな暗い板 (見本 案 D の `.pop`)。吹き出しの下の外、右端をそろえて 6px あけて出す (`top: calc(100% + 6px)`・`right: 0`)。一言にかぶせない。夜は地 `var(--pop)`・枠 1px `var(--glass-line)`・角 `var(--r-card)`・影 0 8px 20px rgba(0, 0, 0, 0.45)・幅 80px 以上・余白 4px、項目 (`[role="menuitem"]`) は字 `var(--ink)`・角 8px・高さ 2.75rem 以上。昼は白い板 (地 #ffffff・枠 #d5e0ee・影 0 8px 20px rgba(40, 70, 120, 0.2))、項目の字は `var(--day-ink)`
 - 下の台 (`.dock`、`src/SkyScreen.tsx`): 下に固定 (左右 16px・下は 16px に `env(safe-area-inset-bottom)` を足す)。中は上から ◎ (右端) と一言の欄 (左右いっぱい) を 8px あけて縦に積む。台の空いたところは `pointer-events: none` で空のドラッグを通し、中の部品だけ押せる
 
 ## 昼の空
@@ -85,7 +86,7 @@
 
 ## 星のメニューと非表示
 
-- ⋯ (`button.more`、`aria-haspopup="menu"`・`aria-expanded`) を押すと、吹き出しの中、⋯ のすぐ下に小さな箱 (`.menu`、`role="menu"`・`aria-label="星のメニュー"`) が重なって出る。中は「非表示」(`role="menuitem"`、高さ 2.75rem 以上) だけ。通報は置かない (持ち主の決め)
+- ⋯ (`button.more`、`aria-haspopup="menu"`・`aria-expanded`) を押すと、吹き出しの下の外 (⋯ の側の右端) に小さな板 (`.menu`、`role="menu"`・`aria-label="星のメニュー"`) が出る (一言にかぶせない)。中は「非表示」(`role="menuitem"`、高さ 2.75rem 以上) だけ。通報は置かない (持ち主の決め)
 - 閉じる: もう一度 ⋯ を押す・メニューの外を押す・「非表示」を選ぶ・別の星を選ぶ
 - 「非表示」: その星と一言を自分の空から消す (間引く前に外す)。吹き出しは自分の星に戻る。自分の星は非表示にできない (自分の吹き出しには ⋯ がない)
 - 一覧は端末だけ (`yofukashi-seiza:hidden`、最大 500 件で古いものから忘れる)。**サーバーには何も送らない**
