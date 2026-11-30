@@ -118,7 +118,7 @@ main {
   inset: 0;
   overflow: hidden;
   touch-action: none;
-  background: #0b1026;
+  background: radial-gradient(130% 80% at 50% 0%, var(--sky-top) 0%, var(--sky-bottom) 70%);
 }
 .star {
   position: absolute;
@@ -185,10 +185,16 @@ main {
 }
 /* 昼の空と雲: 雲は不透明な 1 つの形 (重なっても色が変わらない)。白さ (距離) は opacity でなく color-mix で。底は平ら */
 [data-sky="day"] .sky {
-  background: #6fa8dc;
+  background: linear-gradient(
+    180deg,
+    var(--day-top) 0%,
+    var(--day-mid) 45%,
+    var(--day-low) 80%,
+    var(--day-bottom) 100%
+  );
 }
 [data-sky="day"] .sky-header {
-  color: #0b1026;
+  color: var(--day-ink);
 }
 .cloud {
   position: absolute;
@@ -220,7 +226,7 @@ main {
   padding-top: calc(8px + env(safe-area-inset-top));
   padding-right: 3.25rem;
   padding-left: 16px;
-  color: #fff8e1;
+  color: var(--ink);
 }
 .sky-header button {
   min-height: 2.75rem;
