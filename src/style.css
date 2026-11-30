@@ -193,29 +193,48 @@ main {
 [data-sky="day"] .sky-header {
   color: var(--day-ink);
 }
+/* 雲 (見本 案 D の昼): 丸いこぶを重ねた 1 つの形、底は平ら。こぶ (::before) は本体と同じ不透明な地なので、重なっても色は変わらない */
 .cloud {
+  --cloud-fill: color-mix(in srgb, #fff calc(var(--white, 1) * 100%), #6fa8dc);
   position: absolute;
   left: 50%;
   top: 50%;
   width: calc(56px * var(--size));
-  height: calc(24px * var(--size));
-  margin: calc(-12px * var(--size)) 0 0 calc(-28px * var(--size));
+  height: calc(16px * var(--size));
+  margin: calc(-8px * var(--size)) 0 0 calc(-28px * var(--size));
   padding: 0;
   border: 0;
-  border-radius: 999px 999px 0 0 / 100% 100% 0 0;
+  border-radius: 999px 999px 0 0;
   background: #fff;
-  background: color-mix(in srgb, #fff calc(var(--white, 1) * 100%), #6fa8dc);
+  background: var(--cloud-fill);
+}
+.cloud::before {
+  content: "";
+  position: absolute;
+  left: 22%;
+  bottom: 40%;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: inherit;
+  box-shadow: calc(14px * var(--size)) calc(4px * var(--size)) 0 calc(-3px * var(--size)) var(--cloud-fill);
+  pointer-events: none;
+}
+.cloud[data-self] {
+  --cloud-fill: var(--cloud-self);
+  background: var(--cloud-self);
+  box-shadow: 0 0 10px var(--cloud-self-glow);
 }
 .cloud[data-word]::after {
   content: "";
   position: absolute;
   right: 18%;
-  top: 30%;
+  top: -2px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #fff8e1;
-  box-shadow: 0 0 4px 1px #fff8e1;
+  background: #ffffff;
+  box-shadow: 0 0 4px 1px rgba(255, 255, 255, 0.9);
 }
 .sky-header {
   position: fixed;

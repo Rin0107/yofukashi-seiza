@@ -64,10 +64,11 @@
 - 昼か夜かは端末の中で決める (`skyPhase(new Date(), myRegion())`、`src/sun.ts`。選んだ地方の代表の地点の日の出〜日の入りが昼。位置は送らない)。描くたびに `<html data-sky="day|night">` と `meta[name="theme-color"]` (夜 #0b1026・昼 #6fa8dc) を合わせる
 - 昼の空 (`[data-sky="day"] .sky`): 上の青から下の白っぽい青への縦のグラデーション (`linear-gradient(180deg, var(--day-top) 0%, var(--day-mid) 45%, var(--day-low) 80%, var(--day-bottom) 100%)`)。上の文字は濃い紺 (`--day-ink`、空の色とのコントラストのため)。theme-color は #6fa8dc のまま。数の言葉は「<数> 人がいます」(夜は「<数> 人が起きています」)
 - 雲 (`.cloud`、昼の `button[data-star]`): 星の代わり。名前・置き方・選び方は星と同じ
-  - 形: 不透明な 1 つの形。幅 `calc(56px * var(--size))`・高さ `calc(24px * var(--size))`、上は丸く底は平ら (`border-radius: 999px 999px 0 0 / 100% 100% 0 0`)
+  - 形 (見本 案 D の昼): 丸いこぶを重ねた不透明な 1 つの形、底は平ら。本体は帯 (幅 `calc(56px * var(--size))`・高さ `calc(16px * var(--size))`・`border-radius: 999px 999px 0 0`)。上のこぶは `::before` の丸 (左 22%・下 40%・幅 44%・`aspect-ratio: 1`・地は `background: inherit`) と、その右の `box-shadow` の丸の 2 つ。こぶは押せない (`pointer-events: none`)
   - 大きさ: 星と同じ `--size` (来た時間から)
-  - 白さの 3 段 (`--white` に `brightness(tier)`): `color-mix(in srgb, #fff calc(var(--white) * 100%), #6fa8dc)`。**opacity は使わない** (重なったところで色が変わらないように。持ち主の「重なっているところで色が違うのは違和感ある」)
-  - 一言のある雲 (`data-word`): 右上に小さな光の点 (`::after`)
+  - 白さの 3 段 (`--white` に `brightness(tier)`): 地の色は変数 `--cloud-fill` (`color-mix(in srgb, #fff calc(var(--white) * 100%), #6fa8dc)`)。本体もこぶも同じ地なので重なっても色は変わらない。**opacity は使わない** (重なったところで色が変わらないように。持ち主の「重なっているところで色が違うのは違和感ある」)
+  - 自分の雲 (`data-self`): 暖かい色 (`--cloud-fill` と地を `var(--cloud-self)`) に、ほんのりした光 (`box-shadow: 0 0 10px var(--cloud-self-glow)`)
+  - 一言のある雲 (`data-word`): こぶの上 (右 18%・上 -2px) に小さな白い光の点 (`::after`、#ffffff・`0 0 4px 1px rgba(255, 255, 255, 0.9)`)
 
 ## 空の動かし方
 
@@ -152,3 +153,4 @@
 - 2026-12-01: 地方の選択を、ブラウザ既定の枠と青いラジオから丸いチップ (`.chip`、選んだものは金色) にした。評価 3 の design (#99)
 - 2026-12-01: 同意の画面の規約・ポリシーを `.btn-quiet`、規約とポリシーの「閉じる」を `.btn-primary` にし、押せない「はじめる」を淡い枠の透けたボタンにした。題と行間・余白を見本に合わせた。評価 3 の design (#100)
 - 2026-12-01: ⚙ を端末の記号の字から線の絵 (svg、太さ 1.5) にした。印は「部品」の印にそろえる。評価 3 の design (#101)
+- 2026-12-01: 昼の雲を四角い板から雲の形 (丸いこぶを重ねた 1 つの形・平らな底) にし、自分の雲を暖かい色とほんのりした光に、一言の光の点を白くした。評価 3 の design (#102)
