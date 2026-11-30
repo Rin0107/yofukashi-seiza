@@ -4,11 +4,19 @@
 }
 body {
   margin: 0;
+  background: #0b1026;
 }
 main {
   max-width: 40rem;
   margin: 0 auto;
   padding: 1rem;
+}
+/* 同意の画面: 案 D の夜の色。画面いっぱい */
+.consent {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background: #0b1026;
+  color: #fff8e1;
 }
 .consent fieldset {
   display: flex;
@@ -23,12 +31,38 @@ main {
   display: flex;
   gap: 0.5rem;
 }
+.consent-docs button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff8e1;
+  text-decoration: underline;
+  font: inherit;
+}
+.consent input {
+  accent-color: #ffd27a;
+}
+/* 「はじめる」: 夜の上の、丸い明るいボタン */
+.consent .start {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  background: #fff8e1;
+  color: #0b1026;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+}
+.consent .start:disabled {
+  opacity: 0.45;
+}
 .dialog {
   position: fixed;
   inset: 0;
   overflow-y: auto;
-  background: Canvas;
-  color: CanvasText;
+  background: #0b1026;
+  color: #fff8e1;
   padding: 1rem;
 }
 .dialog-body {
@@ -38,6 +72,11 @@ main {
 }
 .dialog button {
   min-height: 2.75rem;
+  background: #fff8e1;
+  color: #0b1026;
+  border: 0;
+  border-radius: 999px;
+  padding: 0 1.5rem;
 }
 .sky {
   position: fixed;
@@ -82,9 +121,26 @@ main {
   background: #fff8e1;
   animation: light-up 1.2s ease-out 1;
 }
+/* 開いているあいだに来た星: ふわっと現れる。位置は button の transform なので scale で。明るさの opacity は触らない */
+.star[data-new] {
+  animation: arrive 1.6s ease-out 1;
+}
+@keyframes arrive {
+  from {
+    scale: 0.2;
+    filter: brightness(2.5);
+  }
+  to {
+    scale: 1;
+    filter: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   [data-self],
   [data-self]::before {
+    animation: none;
+  }
+  .star[data-new] {
     animation: none;
   }
 }
@@ -127,6 +183,8 @@ main {
   position: relative;
   z-index: 1;
   padding-top: calc(8px + env(safe-area-inset-top));
+  padding-right: 3.25rem;
+  padding-left: 16px;
   color: #fff8e1;
 }
 .sky-header button {
@@ -233,12 +291,97 @@ main {
   color: #fff8e1;
   font: inherit;
 }
+/* 一言を置く欄: 下に固定。右の 80px は ◎ (幅 48px・右 16px) と重ならないため。消す・断られた文は上の行に */
+.word-form {
+  position: fixed;
+  left: 16px;
+  right: 80px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: #fff8e1;
+}
+.word-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0 1rem;
+  border: 1px solid #3a4270;
+  border-radius: 999px;
+  background: #141a3a;
+  color: #fff8e1;
+  font: inherit;
+}
+.word-form input::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+.word-count {
+  align-self: center;
+  color: #c9c3e6;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.word-form button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fff8e1;
+  color: #0b1026;
+  font: inherit;
+}
+.word-form button:disabled {
+  opacity: 0.45;
+}
+.word-form .word-clear {
+  order: -1;
+  min-height: 2.75rem;
+  margin-left: auto;
+  border: 1px solid #fff8e1;
+  background: #0b1026;
+  color: #fff8e1;
+}
+.word-error {
+  order: -2;
+  flex-basis: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff8e1;
+  color: #0b1026;
+}
+[data-sky="day"] .word-form {
+  color: #0b1026;
+}
+[data-sky="day"] .word-form input {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #0b1026;
+}
+[data-sky="day"] .word-form button {
+  background: #0b1026;
+  color: #ffffff;
+}
+[data-sky="day"] .word-form .word-clear {
+  border-color: #0b1026;
+  background: #6fa8dc;
+  color: #0b1026;
+}
+[data-sky="day"] .word-count {
+  color: #0b1026;
+}
 /* 設定: 上の右の ⚙ と、下から出るシート。規約とポリシー (.dialog) はシートの上に重ねる */
 .sky-header .settings {
   position: absolute;
   top: 0;
   right: 0;
   min-width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
