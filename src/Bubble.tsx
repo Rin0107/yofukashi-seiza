@@ -85,7 +85,9 @@ export function Bubble({ self, region, arrivedAt, now, word, x, y, onHide, day }
           </button>
         </div>
       )}
-      <p className={word === null ? "bubble-word hello" : "bubble-word"}>{word ?? (day ? "こんにちは" : "こんばんは")}</p>
+      <p className={word === null ? "bubble-word hello" : "bubble-word"}>
+        {word ?? (day ? "こんにちは" : "こんばんは")}
+      </p>
     </div>
   );
 }
