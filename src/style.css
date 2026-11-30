@@ -382,19 +382,28 @@ main {
   gap: 8px;
   align-items: center;
   white-space: nowrap;
-  padding: 8px 8px 8px 16px;
-  border-radius: 12px;
-  background: #fff8e1;
-  color: #0b1026;
+  padding: 4px 8px 4px 16px;
+  border-radius: var(--r-pill);
+  background: rgba(230, 232, 244, 0.14);
+  backdrop-filter: blur(6px);
+  color: var(--ink);
+  font-size: 0.8rem;
 }
 .toast button {
   min-height: 2.75rem;
   padding: 0 12px;
   border: 0;
-  border-radius: 8px;
-  background: #0b1026;
-  color: #fff8e1;
+  background: none;
+  color: var(--gold);
   font: inherit;
+  font-weight: 700;
+}
+[data-sky="day"] .toast {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--day-ink);
+}
+[data-sky="day"] .toast button {
+  color: #2a5ba8;
 }
 /* 一言を置く欄: 下の台 (.dock) の中で左右いっぱい。◎ はその上の右端。消す・断られた文は上の行に */
 .word-form {
