@@ -5,7 +5,7 @@ import { isRegion } from "../regions";
 import { TERMS_VERSION } from "../terms";
 import { json, readJson } from "./api";
 import type { Store } from "./db";
-import { randomId } from "./session";
+import { randomId } from "./ids";
 
 const Key = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const Hello = z.object({ key: Key, region: z.string().refine(isRegion), terms: z.number().int() });

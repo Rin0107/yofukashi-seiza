@@ -25,12 +25,12 @@ test("空がいっぱい (星が starsMax 個) なら、新しい端末の hello
   expect(r.headers.get("Cache-Control")).toBe("no-store");
 });
 
-test("星の道でない POST は、今までどおりログインの処理に進む (401)", async () => {
+test("星の道でない POST は 404 (ログインはない)", async () => {
   const w = world();
-  expect((await w.call("POST", "clothes", { body: {} })).status).toBe(401);
+  expect((await w.call("POST", "clothes", { body: {} })).status).toBe(404);
 });
 
-test("星の道 (sky・hello・word) でメソッドが合わないものは 404 (ログインの処理に進めない)", async () => {
+test("星の道 (sky・hello・word) でメソッドが合わないものは 404", async () => {
   const w = world();
   for (const [m, path] of [
     ["GET", "hello"],

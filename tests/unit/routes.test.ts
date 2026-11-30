@@ -1,52 +1,16 @@
 // API の道と答えの形を細かく確かめる (ミューテーションで見つけた抜けを埋める)。
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
-const sw = vi.hoisted(() => ({
-  generateRegistrationOptions: vi.fn(async (o: unknown) => ({ challenge: "c", o })),
-  generateAuthenticationOptions: vi.fn(async () => ({ challenge: "c" })),
-  verifyRegistrationResponse: vi.fn(),
-  verifyAuthenticationResponse: vi.fn(),
-}));
-vi.mock("@simplewebauthn/server", () => sw);
-
-import { routeKey } from "../../src/worker/api";
+import { handleApi, routeKey } from "../../src/worker/api";
 import worker, { type Env } from "../../src/worker/index";
+import { Store } from "../../src/worker/db";
 import { fakeEnv } from "./fake-d1";
 
 const ORIGIN = "https://closet.example.workers.dev";
-let env: Env;
-let d1: ReturnType<typeof fakeEnv>["d1"];
 
-beforeEach(() => {
+function makeEnv(): Env {
   const f = fakeEnv();
-  d1 = f.d1;
-  env = { ...f.env, ORIGIN, ASSETS: { fetch: async () => new Response("asset") } as unknown as Fetcher };
-  let n = 0;
-  sw.verifyRegistrationResponse.mockImplementation(async () => ({
-    verified: true,
-    registrationInfo: { credential: { id: `cred-${++n}`, publicKey: new Uint8Array([1]), counter: 0 } },
-  }));
-});
-
-type Opts = { body?: unknown; cookie?: string; origin?: string | null; type?: string };
-
-async function call(method: string, path: string, opts: Opts = {}) {
-  const headers: Record<string, string> = {};
-  if (opts.origin !== null) headers.Origin = opts.origin ?? ORIGIN;
-  if (opts.cookie) headers.Cookie = opts.cookie;
-  if (opts.body !== undefined) headers["Content-Type"] = opts.type ?? "application/json";
-  const body = opts.body === undefined ? undefined : JSON.stringify(opts.body);
-  const res = await worker.fetch(new Request(`${ORIGIN}${path}`, { method, headers, body }), env);
-  return { res, body: (await res.json()) as Record<string, unknown> };
-}
-
-async function signUp(displayName = "わたし"): Promise<string> {
-  const o = await call("POST", "/api/auth/register/options", { body: { displayName } });
-  const v = await call("POST", "/api/auth/register/verify", {
-    body: { challengeId: o.body.challengeId, response: { id: "x" } },
-  });
-  expect(v.body).toEqual({ ok: true });
-  return (v.res.headers.get("Set-Cookie") as string).split(";")[0] as string;
+  return { ...f.env, ORIGIN, ASSETS: { fetch: async () => new Response("asset") } as unknown as Fetcher };
 }
 
 test("routeKey: ID を :id に。形の違う ID は null", () => {
@@ -57,48 +21,41 @@ test("routeKey: ID を :id に。形の違う ID は null", () => {
 });
 
 describe("道と答えの形", () => {
-  test("答えは JSON (charset つき)。知らない道は「見つからない」、形の違う ID は 400", async () => {
-    const cookie = await signUp();
-    const nf = await call("GET", "/api/nope", { cookie });
-    expect(nf.res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
-    expect(nf.body).toEqual({ error: "見つからない" });
-    for (const id of ["a.b", ".ab", "ab.", "x".repeat(65)]) {
-      const r = await call("DELETE", `/api/items/${id}`, { cookie });
-      expect(r.res.status, id).toBe(400);
-      expect(r.body).toEqual({ error: "ID の形が違う" });
-    }
-    expect((await call("DELETE", `/api/items/${"x".repeat(64)}`, { cookie })).res.status).toBe(404);
+  test("答えは JSON (charset つき)。知らない道は「見つからない」", async () => {
+    const env = makeEnv();
+    const res = await worker.fetch(new Request(`${ORIGIN}/api/nope`), env);
+    expect(res.status).toBe(404);
+    expect(res.headers.get("Content-Type")).toBe("application/json; charset=utf-8");
+    expect(await res.json()).toEqual({ error: "見つからない" });
   });
 
-  test("GET は Origin がなくても通る (読むだけ)。ログインの道は POST だけ", async () => {
-    const cookie = await signUp();
-    expect((await call("GET", "/api/me", { cookie, origin: null })).body).toEqual({ signedIn: true });
+  test("GET は Origin がなくても通る (読むだけ)。ログインの道はない (404)", async () => {
+    const env = makeEnv();
+    expect((await worker.fetch(new Request(`${ORIGIN}/api/sky`), env)).status).toBe(200);
     for (const p of [
       "auth/register/options",
       "auth/login/options",
       "auth/register/verify",
       "auth/login/verify",
       "auth/logout",
+      "me",
+      "account",
     ]) {
-      expect((await call("GET", `/api/${p}`)).res.status, p).toBe(401);
+      expect((await worker.fetch(new Request(`${ORIGIN}/api/${p}`), env)).status, p).toBe(404);
     }
   });
 
-  test("ログイン・ログアウトの答えは {ok: true}。表示名は前後の空白を落とし、空なら「形が違う」", async () => {
-    const cookie = await signUp(" わたし ");
-    expect((sw.generateRegistrationOptions.mock.calls as unknown[][]).at(-1)?.[0]).toMatchObject({
-      userName: "わたし",
-    });
-    expect((await call("POST", "/api/auth/logout", { cookie })).body).toEqual({ ok: true });
-    const blank = await call("POST", "/api/auth/register/options", { body: { displayName: "   " } });
-    expect(blank.body).toEqual({ error: "形が違う" });
-    expect((await call("POST", "/api/auth/login/verify", { body: {} })).body).toEqual({ error: "形が違う" });
-  });
-
-  test("アカウントを消すのは DELETE だけ", async () => {
-    const cookie = await signUp();
-    expect((await call("GET", "/api/account", { cookie })).res.status).toBe(404);
-    expect((await call("POST", "/api/account", { cookie })).res.status).toBe(404);
-    expect(d1.rows("SELECT * FROM users")).toHaveLength(1);
+  test("handleApi: 道がなければ「見つからない」、形の違う ID は 400", async () => {
+    const store = new Store(makeEnv());
+    const nf = await handleApi(new Request(`${ORIGIN}/api/nope`), "nope", store, "u", 0);
+    expect(nf.status).toBe(404);
+    expect(await nf.json()).toEqual({ error: "見つからない" });
+    for (const id of ["a.b", ".ab", "ab.", "x".repeat(65)]) {
+      const r = await handleApi(new Request(ORIGIN, { method: "DELETE" }), `items/${id}`, store, "u", 0);
+      expect(r.status, id).toBe(400);
+      expect(await r.json()).toEqual({ error: "ID の形が違う" });
+    }
+    const ok = await handleApi(new Request(ORIGIN, { method: "DELETE" }), `items/${"x".repeat(64)}`, store, "u", 0);
+    expect(ok.status).toBe(404);
   });
 });
