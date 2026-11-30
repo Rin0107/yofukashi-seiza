@@ -305,12 +305,12 @@ main {
 .word-form input {
   flex: 1;
   min-width: 0;
-  min-height: 48px;
+  min-height: 2.75rem;
   box-sizing: border-box;
-  padding: 0 16px;
-  border: 1px solid #fff8e1;
-  border-radius: 24px;
-  background: #0b1026;
+  padding: 0 1rem;
+  border: 1px solid #3a4270;
+  border-radius: 999px;
+  background: #141a3a;
   color: #fff8e1;
   font: inherit;
 }
@@ -319,14 +319,16 @@ main {
   opacity: 0.6;
 }
 .word-count {
-  font-size: 0.75em;
+  align-self: center;
+  color: #c9c3e6;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
 .word-form button {
-  min-height: 48px;
-  padding: 0 16px;
+  min-height: 2.75rem;
+  padding: 0 1rem;
   border: 0;
-  border-radius: 24px;
+  border-radius: 999px;
   background: #fff8e1;
   color: #0b1026;
   font: inherit;
@@ -354,10 +356,21 @@ main {
 [data-sky="day"] .word-form {
   color: #0b1026;
 }
-[data-sky="day"] .word-form input,
+[data-sky="day"] .word-form input {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #0b1026;
+}
+[data-sky="day"] .word-form button {
+  background: #0b1026;
+  color: #ffffff;
+}
 [data-sky="day"] .word-form .word-clear {
   border-color: #0b1026;
   background: #6fa8dc;
+  color: #0b1026;
+}
+[data-sky="day"] .word-count {
   color: #0b1026;
 }
 /* 設定: 上の右の ⚙ と、下から出るシート。規約とポリシー (.dialog) はシートの上に重ねる */
