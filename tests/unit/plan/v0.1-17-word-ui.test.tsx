@@ -11,11 +11,11 @@ const form = (el: Element) => el.querySelector('form[aria-label="ひとことを
 const input = (el: Element) => form(el).querySelector('input[aria-label="ひとこと"]') as HTMLInputElement;
 const puts = (w: { calls: string[] }) => w.calls.filter((c) => c.startsWith("PUT word"));
 
-test("AC-1: 入力は 25 字まで (maxLength) で、字数を「n/25」で出す", async () => {
+test("AC-1: 入力は 25 字まで (maxLength) で、字数は打つと「n/25」で出す", async () => {
   setup();
   const el = await render();
   expect(input(el).maxLength).toBe(25);
-  expect(form(el).textContent).toContain("0/25");
+  expect(form(el).textContent).not.toContain("/25");
   await type(input(el), "眠れない");
   expect(form(el).textContent).toContain("4/25");
 });

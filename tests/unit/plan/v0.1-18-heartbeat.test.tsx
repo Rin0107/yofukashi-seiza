@@ -28,7 +28,7 @@ test("AC-2: 新しい sky で来た人は空に出て、数も変わる", async 
   };
   await advance(MIN);
   expect(star(el, "s-new")).not.toBeNull();
-  expect(el.querySelector("header")?.textContent).toContain("今 215 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("215 人が起きています");
 });
 
 test("AC-3: sky が失敗しても前の空のまま (消さない)", async () => {
@@ -37,7 +37,7 @@ test("AC-3: sky が失敗しても前の空のまま (消さない)", async () =
   w.routes.sky = () => [500, { error: "失敗した" }];
   await advance(MIN);
   expect(star(el, "s-kinki")).not.toBeNull();
-  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("214 人が起きています");
 });
 
 test("AC-4: 最初の hello が失敗したら、もう一度試すボタンと理由を出す", async () => {
