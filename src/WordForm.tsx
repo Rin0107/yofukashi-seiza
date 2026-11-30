@@ -1,0 +1,87 @@
+// 一言を置く欄: 下に固定。25 字まで・字数を「n/25」で出す。ひとり 1 つ (置くと入れ替わる)。
+// 個人が分かる文 (src/pii.ts) は、送る前に端末で止める。サーバーが断ったら、その文を出して入力は残す。
+import { useState, type FormEvent } from "react";
+import { ApiError, stars } from "./client";
+import { starKey } from "./device";
+import { findPersonalInfo } from "./pii";
+import { TERMS_VERSION } from "./terms";
+
+/** 一言の字数の上限 (サーバーと同じ)。 */
+export const WORD_MAX = 25;
+/** 通信で失敗して、理由がわからないときに出す文。 */
+const SEND_FAILED = "送れなかった。通信をたしかめてください。";
+
+const reason = (e: unknown) => (e instanceof ApiError ? e.message : SEND_FAILED);
+
+export interface WordFormProps {
+  /** 今の自分の一言 (なければ null)。 */
+  word: string | null;
+  /** 置いた・消したあとの自分の一言。 */
+  onWord: (word: string | null) => void;
+}
+
+export function WordForm({ word, onWord }: WordFormProps) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const w = value.trim();
+    if (w === "" || busy) return;
+    const kind = findPersonalInfo(w);
+    if (kind !== null) {
+      setError(`個人が分かることは書けません (${kind})`);
+      return;
+    }
+    setBusy(true);
+    try {
+      await stars.setWord(starKey(), w, TERMS_VERSION);
+      setValue("");
+      setError(null);
+      onWord(w);
+    } catch (err) {
+      setError(reason(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const clear = async () => {
+    setBusy(true);
+    try {
+      await stars.clearWord(starKey());
+      setError(null);
+      onWord(null);
+    } catch (err) {
+      setError(reason(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form aria-label="ひとことを置く" className="word-form" onSubmit={(e) => void submit(e)}>
+      {error !== null && (
+        <p role="alert" className="word-error">
+          {error}
+        </p>
+      )}
+      <input
+        aria-label="ひとこと"
+        maxLength={WORD_MAX}
+        placeholder="ひとこと (25 字まで)"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <span className="word-count">
+        {[...value].length}/{WORD_MAX}
+      </span>
+      <button type="submit" disabled={value.trim() === "" || busy}>
+        置く
+      </button>
+      {word !== null && (
+        <button type="button" className="word-clear" disabled={busy} onClick={() => void clear()}>
+          ひとことを消す
+        </button>
+      )}
+    </form>
+  );
+}
