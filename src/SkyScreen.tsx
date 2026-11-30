@@ -276,6 +276,12 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     return () => clearInterval(t);
   }, [failing]);
   const [settings, setSettings] = useState(false);
+  /** ⚙ のボタン。設定を閉じたらここへ焦点を戻す。 */
+  const gearRef = useRef<HTMLButtonElement>(null);
+  const closeSettings = () => {
+    setSettings(false);
+    gearRef.current?.focus();
+  };
   /** 地方を変えた hello の連番。続けて変えたとき、最後の呼び出しの答えだけを使う。 */
   const regionSeq = useRef(0);
   /**
@@ -344,7 +350,13 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
           <p aria-live="polite">空を読んでいます…</p>
         )}
         {/* 印 (⚙) は CSS の ::before で出す (見出しの文字に混ぜない) */}
-        <button type="button" className="settings" aria-label="設定" onClick={() => setSettings(true)} />
+        <button
+          ref={gearRef}
+          type="button"
+          className="settings"
+          aria-label="設定"
+          onClick={() => setSettings(true)}
+        />
       </header>
       <div
         className="sky"
@@ -409,12 +421,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
         ◎
       </button>
       {settings && (
-        <Settings
-          region={mine}
-          onRegion={changeRegion}
-          onShowAll={showAll}
-          onClose={() => setSettings(false)}
-        />
+        <Settings region={mine} onRegion={changeRegion} onShowAll={showAll} onClose={closeSettings} />
       )}
     </main>
   );

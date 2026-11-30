@@ -1,5 +1,7 @@
 // 利用規約とプライバシーポリシー。本文は JSX の文字だけ (生の HTML を差し込まない)。
 // 中身を変えたら src/terms.ts の TERMS_VERSION を 1 つ上げる (もう一度同意をもらう)。
+import { useEffect, useRef } from "react";
+import { useEscape } from "./useEscape";
 
 const TITLES = { terms: "利用規約", privacy: "プライバシーポリシー" } as const;
 
@@ -71,8 +73,14 @@ function Privacy() {
 
 export function LegalDialog({ kind, onClose }: { kind: "terms" | "privacy"; onClose: () => void }) {
   const title = TITLES[kind];
+  const ref = useRef<HTMLDivElement>(null);
+  useEscape(onClose);
+  // 開いたら焦点を中の「閉じる」へ (キーボード・読み上げでも、いまどこにいるか分かる)
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, []);
   return (
-    <div className="dialog" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-label={title}>
       <div className="dialog-body">
         <h2>{title}</h2>
         {kind === "terms" ? <Terms /> : <Privacy />}
