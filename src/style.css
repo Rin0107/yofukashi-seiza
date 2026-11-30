@@ -247,20 +247,38 @@ main {
 .sky-header button {
   min-height: 2.75rem;
 }
-.home {
+/* 下の台: ◎ (上の右端に浮く) と一言の欄 (左右いっぱい) を縦に積む。台の空いたところは空のドラッグを通す */
+.dock {
   position: fixed;
+  left: 16px;
   right: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 1;
-  width: 48px;
-  height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.home {
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 1px solid #fff8e1;
+  border: 1px solid var(--glass-line);
   border-radius: 50%;
-  background: #0b1026;
-  color: #fff8e1;
-  font-size: 1.5rem;
+  background: rgba(18, 21, 40, 0.7);
+  color: var(--gold);
+  backdrop-filter: blur(4px);
+  font-size: 1.1rem;
   line-height: 1;
+}
+[data-sky="day"] .home {
+  background: var(--day-glass);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: var(--day-accent);
 }
 .bubble {
   position: absolute;
@@ -327,7 +345,7 @@ main {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(80px + env(safe-area-inset-bottom));
+  bottom: calc(130px + env(safe-area-inset-bottom));
   z-index: 3;
   translate: -50% 0;
   display: flex;
@@ -348,13 +366,9 @@ main {
   color: #fff8e1;
   font: inherit;
 }
-/* 一言を置く欄: 下に固定。右の 80px は ◎ (幅 48px・右 16px) と重ならないため。消す・断られた文は上の行に */
+/* 一言を置く欄: 下の台 (.dock) の中で左右いっぱい。◎ はその上の右端。消す・断られた文は上の行に */
 .word-form {
-  position: fixed;
-  left: 16px;
-  right: 80px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 1;
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;

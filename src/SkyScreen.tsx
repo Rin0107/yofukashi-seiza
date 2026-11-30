@@ -429,10 +429,12 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
           </button>
         </div>
       )}
-      <WordForm word={selfWord} onWord={onWord} />
-      <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
-        ◎
-      </button>
+      <div className="dock">
+        <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
+          ◎
+        </button>
+        <WordForm word={selfWord} onWord={onWord} />
+      </div>
       {settings && (
         <Settings region={mine} onRegion={changeRegion} onShowAll={showAll} onClose={closeSettings} />
       )}
