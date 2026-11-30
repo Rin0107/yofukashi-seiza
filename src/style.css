@@ -1,10 +1,45 @@
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  --night: #0b1026;
+  --sky-top: #18203a;
+  --sky-bottom: #0a0d1a;
+  --ink: #e6e8f4;
+  --muted: #9aa3c7;
+  --gold: #f2d9a0;
+  --gold-glow: rgba(242, 217, 160, 0.35);
+  --on-gold: #121528;
+  --self-star: #ffffff;
+  --self-glow: rgba(255, 255, 255, 0.45);
+  --glass: rgba(230, 232, 244, 0.12);
+  --glass-line: rgba(230, 232, 244, 0.2);
+  --field: #1a2040;
+  --pop: #1e2340;
+  --day-top: #6f9dd3;
+  --day-mid: #9dbee4;
+  --day-low: #cadcef;
+  --day-bottom: #e2ebf5;
+  --day-ink: #13233d;
+  --day-muted: #4e6890;
+  --day-accent: #2a4a7a;
+  --day-glass: rgba(255, 255, 255, 0.82);
+  --day-field: #f4f8fc;
+  --cloud-self: #fff6e4;
+  --cloud-self-glow: rgba(255, 196, 120, 0.55);
+  --r-pill: 999px;
+  --r-card: 12px;
+  --font-body:
+    "zen maru gothic", "hiragino maru gothic pron", "hiragino sans", "yu gothic", system-ui, sans-serif;
+  --font-title: "shippori mincho b1", "hiragino mincho pron", "yu mincho", serif;
 }
 body {
   margin: 0;
   background: #0b1026;
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+h1,
+h2 {
+  font-family: var(--font-title);
 }
 main {
   max-width: 40rem;
@@ -83,7 +118,7 @@ main {
   inset: 0;
   overflow: hidden;
   touch-action: none;
-  background: #0b1026;
+  background: radial-gradient(130% 80% at 50% 0%, var(--sky-top) 0%, var(--sky-bottom) 70%);
 }
 .star {
   position: absolute;
@@ -95,7 +130,8 @@ main {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #fff8e1;
+  background: var(--gold);
+  box-shadow: 0 0 calc(10px * var(--size)) calc(2px * var(--size)) var(--gold-glow);
 }
 /* 自分の星は開いたときにふわっと灯る。位置は button の transform なので、動きは中の点 (::before) に付ける */
 @keyframes light-up {
@@ -112,13 +148,15 @@ main {
 }
 .star[data-self] {
   background: transparent;
+  box-shadow: none;
 }
 .star[data-self]::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #fff8e1;
+  background: var(--self-star);
+  box-shadow: 0 0 12px 3px var(--self-glow);
   animation: light-up 1.2s ease-out 1;
 }
 /* 開いているあいだに来た星: ふわっと現れる。位置は button の transform なので scale で。明るさの opacity は触らない */
@@ -144,16 +182,27 @@ main {
     animation: none;
   }
 }
-.star[data-word] {
-  box-shadow: 0 0 0 1px #fff8e1;
-  outline-offset: 3px;
+.star[data-word]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  opacity: 0.5;
+  pointer-events: none;
 }
 /* 昼の空と雲: 雲は不透明な 1 つの形 (重なっても色が変わらない)。白さ (距離) は opacity でなく color-mix で。底は平ら */
 [data-sky="day"] .sky {
-  background: #6fa8dc;
+  background: linear-gradient(
+    180deg,
+    var(--day-top) 0%,
+    var(--day-mid) 45%,
+    var(--day-low) 80%,
+    var(--day-bottom) 100%
+  );
 }
 [data-sky="day"] .sky-header {
-  color: #0b1026;
+  color: var(--day-ink);
 }
 .cloud {
   position: absolute;
@@ -180,30 +229,56 @@ main {
   box-shadow: 0 0 4px 1px #fff8e1;
 }
 .sky-header {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 1;
-  padding-top: calc(8px + env(safe-area-inset-top));
-  padding-right: 3.25rem;
-  padding-left: 16px;
-  color: #fff8e1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) calc(16px + 2.75rem) 0 16px;
+  color: var(--ink);
+}
+.sky-header p {
+  margin: 0;
 }
 .sky-header button {
   min-height: 2.75rem;
 }
-.home {
+/* 下の台: ◎ (上の右端に浮く) と一言の欄 (左右いっぱい) を縦に積む。台の空いたところは空のドラッグを通す */
+.dock {
   position: fixed;
+  left: 16px;
   right: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 1;
-  width: 48px;
-  height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.dock > * {
+  pointer-events: auto;
+}
+.home {
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 1px solid #fff8e1;
+  border: 1px solid var(--glass-line);
   border-radius: 50%;
-  background: #0b1026;
-  color: #fff8e1;
-  font-size: 1.5rem;
+  background: rgba(18, 21, 40, 0.7);
+  color: var(--gold);
+  backdrop-filter: blur(4px);
+  font-size: 1.1rem;
   line-height: 1;
+}
+[data-sky="day"] .home {
+  background: var(--day-glass);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: var(--day-accent);
 }
 .bubble {
   position: absolute;
@@ -270,7 +345,7 @@ main {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(80px + env(safe-area-inset-bottom));
+  bottom: calc(130px + env(safe-area-inset-bottom));
   z-index: 3;
   translate: -50% 0;
   display: flex;
@@ -291,13 +366,9 @@ main {
   color: #fff8e1;
   font: inherit;
 }
-/* 一言を置く欄: 下に固定。右の 80px は ◎ (幅 48px・右 16px) と重ならないため。消す・断られた文は上の行に */
+/* 一言を置く欄: 下の台 (.dock) の中で左右いっぱい。◎ はその上の右端。消す・断られた文は上の行に */
 .word-form {
-  position: fixed;
-  left: 16px;
-  right: 80px;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  z-index: 1;
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -310,41 +381,56 @@ main {
   min-height: 2.75rem;
   box-sizing: border-box;
   padding: 0 1rem;
-  border: 1px solid #3a4270;
   border-radius: 999px;
-  background: #141a3a;
-  color: #fff8e1;
+  background: #1a2040;
+  color: #e6e8f4;
+  border: 1px solid var(--glass-line);
   font: inherit;
 }
 .word-form input::placeholder {
-  color: inherit;
-  opacity: 0.6;
+  color: #7c84a8;
+  opacity: 1;
 }
 .word-count {
   align-self: center;
-  color: #c9c3e6;
+  color: #9aa3c7;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
+/* 送る ↑: 金色の丸。色は --gold・--on-gold と同じ値 (#f2d9a0・#121528)。前の受け入れテストが #rrggbb で見るので値で書く */
 .word-form button {
-  min-height: 2.75rem;
-  padding: 0 1rem;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: #fff8e1;
-  color: #0b1026;
+  border-radius: 50%;
+  background: #f2d9a0;
+  color: #121528;
   font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
 }
 .word-form button:disabled {
   opacity: 0.45;
 }
+/* 「ひとことを消す」: 入力欄の上の行の右に、小さな文字のボタン (入力欄と ↑ はいつも同じ 1 行) */
+.word-tools {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
 .word-form .word-clear {
-  order: -1;
+  width: auto;
+  height: auto;
+  border-radius: var(--r-pill);
   min-height: 2.75rem;
-  margin-left: auto;
-  border: 1px solid #fff8e1;
-  background: #0b1026;
-  color: #fff8e1;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
 }
 .word-error {
   order: -2;
@@ -359,18 +445,18 @@ main {
   color: #0b1026;
 }
 [data-sky="day"] .word-form input {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: #0b1026;
+  background: #f4f8fc;
+  color: #13233d;
+  border-color: rgba(255, 255, 255, 0.8);
 }
 [data-sky="day"] .word-form button {
-  background: #0b1026;
-  color: #ffffff;
+  background: #ffffff;
+  color: #2a4a7a;
 }
 [data-sky="day"] .word-form .word-clear {
-  border-color: #0b1026;
-  background: #6fa8dc;
-  color: #0b1026;
+  color: var(--day-muted);
+  background: none;
+  border: 0;
 }
 [data-sky="day"] .word-count {
   color: #0b1026;
@@ -378,8 +464,8 @@ main {
 /* 設定: 上の右の ⚙ と、下から出るシート。規約とポリシー (.dialog) はシートの上に重ねる */
 .sky-header .settings {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: env(safe-area-inset-top);
+  right: 8px;
   min-width: 2.75rem;
   height: 2.75rem;
   padding: 0;
@@ -426,4 +512,24 @@ main {
 }
 .dialog {
   z-index: 5;
+}
+/* 見出しの人数と日時 (見本 案 D): 大きな数字、小さく淡いことばと日時 */
+.count {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.count-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.clock {
+  font-size: 11px;
+  color: var(--muted);
+}
+[data-sky="day"] .count-label,
+[data-sky="day"] .clock {
+  color: var(--day-muted);
 }
