@@ -243,5 +243,4 @@ export class Store {
             .bind(owner, action, since);
     return ((await q.first<{ n: number }>()) as { n: number }).n;
   }
-  }
 }
