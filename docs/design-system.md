@@ -53,6 +53,8 @@
   - 字の段: 見出しの行 (`.bubble-meta`) は `var(--muted)` (昼 `var(--day-muted)`)・10px・字間 0.04em・行の高さ 1.4 / 一言 (`.bubble-word`) は吹き出しの 13px / 「こんばんは」は一言より淡く小さめ
 - メニュー (`.menu`、`role="menu"`): ⋯ を押すと出る小さな暗い板 (見本 案 D の `.pop`)。吹き出しの下の外、右端をそろえて 6px あけて出す (`top: calc(100% + 6px)`・`right: 0`)。一言にかぶせない。夜は地 `var(--pop)`・枠 1px `var(--glass-line)`・角 `var(--r-card)`・影 0 8px 20px rgba(0, 0, 0, 0.45)・幅 80px 以上・余白 4px、項目 (`[role="menuitem"]`) は字 `var(--ink)`・角 8px・高さ 2.75rem 以上。昼は白い板 (地 #ffffff・枠 #d5e0ee・影 0 8px 20px rgba(40, 70, 120, 0.2))、項目の字は `var(--day-ink)`
 - 知らせ (`.toast`、`role="status"`): 丸い半透明のガラスの帯 (見本 案 D の `.toast`)。夜は地 rgba(230, 232, 244, 0.14)・`backdrop-filter: blur(6px)`・角 `var(--r-pill)`・字 `var(--ink)`・0.8rem・余白 4px 8px 4px 16px。中のボタン (「元に戻す」) は地も枠もない金色の太字 (`var(--gold)`・700、高さ 2.75rem 以上)。昼は白いガラス (地 rgba(255, 255, 255, 0.85)・字 `var(--day-ink)`)、ボタンの字は #2a5ba8
+- ボタン: `.btn-primary` (金色の丸、1 画面に 1 つ・決める動き。地 `var(--gold)`・字 `var(--on-gold)`・太字 700・枠なし・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1.5rem)・`.btn-quiet` (淡い枠の丸、読む・戻すなどの動き。地なし (transparent)・枠 1px `var(--glass-line)`・字 `var(--ink)`・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1rem)。ほかのボタンの形を作らない
+- 設定のシート (`.sheet`、`src/Settings.tsx`): 夜の板 (地 `var(--pop)`・字 `var(--ink)`・上に 1px `var(--glass-line)` の線、上の角だけ丸く 16px)。題 (h2) は `var(--font-title)`。「利用規約」「プライバシーポリシー」「非表示をすべて戻す」は `.btn-quiet`、「閉じる」は `.btn-primary`
 - 下の台 (`.dock`、`src/SkyScreen.tsx`): 下に固定 (左右 16px・下は 16px に `env(safe-area-inset-bottom)` を足す)。中は上から ◎ (右端) と一言の欄 (左右いっぱい) を 8px あけて縦に積む。台の空いたところは `pointer-events: none` で空のドラッグを通し、中の部品だけ押せる
 
 ## 昼の空

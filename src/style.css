@@ -528,11 +528,13 @@ main {
   margin: 0 auto;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   border-radius: 16px 16px 0 0;
-  background: Canvas;
-  color: CanvasText;
+  border-top: 1px solid var(--glass-line);
+  background: var(--pop);
+  color: var(--ink);
 }
 .sheet h2 {
   margin: 0 0 8px;
+  font-family: var(--font-title);
   font-size: 1.125rem;
 }
 .sheet fieldset {
@@ -548,6 +550,26 @@ main {
 .sheet label,
 .sheet button {
   min-height: 2.75rem;
+}
+/* ボタンの 2 段: 決める動きは金色の丸 (.btn-primary、1 画面に 1 つ)、読む・戻すは淡い枠の丸 (.btn-quiet) */
+.btn-primary {
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font: inherit;
+  font-weight: 700;
+}
+.btn-quiet {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
 }
 .dialog {
   z-index: 5;
