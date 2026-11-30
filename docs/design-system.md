@@ -49,6 +49,8 @@
 - 一言を置く欄 (`.word-form`、`src/WordForm.tsx`、`form[aria-label="ひとことを置く"]`): 下の台 (`.dock`) の中で左右いっぱい (◎ はその上の右端)。丸い入力欄 (高さ 2.75rem、placeholder「ひとこと」)・字数「n/25」(打っているときだけ)・送る金色の丸い「↑」(44px、`aria-label="置く"`)。空白だけでは押せない。自分の一言があるときだけ、入力欄の上の行の右に「ひとことを消す」(`.word-tools` の中。小さな下線の文字のボタン、0.8rem、夜 `var(--muted)`・昼 `var(--day-muted)`、地と枠なし)。入力欄と「↑」はいつも同じ 1 行。個人が分かる文と、サーバーが断った文は上の行に `role="alert"` で出し、入力は残す。昼は文字と枠を #0b1026 に
   - 色 (文字と地のコントラスト 4.5 以上。見本 案 D の `.say`): 夜は入力欄 地 #1a2040・字 #e6e8f4・枠 1px `var(--glass-line)`・placeholder #7c84a8、「↑」地 #f2d9a0 (`--gold`)・字 #121528 (`--on-gold`) (押せないときは opacity 0.45)、字数 #9aa3c7 (0.8rem)。昼は入力欄 地 #f4f8fc・字 #13233d・枠 rgba(255, 255, 255, 0.8)、「↑」地 #ffffff・字 #2a4a7a、字数 #0b1026。入力欄の角は丸く (999px)、「↑」は 50%。「ひとことを消す」は丸い ↑ にならないよう幅と高さを auto に
 - 戻るボタン (`.home`、`button[aria-label="自分の星へ戻る"]`): 下の台 (`.dock`) の中で、一言の欄の上の右端に浮く 44px の丸。中は金色の「◎」(1.1rem)。夜は半透明の暗いガラス (地 rgba(18, 21, 40, 0.7)・枠 1px `var(--glass-line)`・`backdrop-filter: blur(4px)`・字 `var(--gold)`)、昼は白いガラス (地 `var(--day-glass)`・枠 rgba(255, 255, 255, 0.9)・字 `var(--day-accent)`)。空の外に置くので、押してもドラッグにならない
+- 吹き出し (`.bubble`、`src/Bubble.tsx`): 見本 案 D の半透明のガラス。夜は地 `var(--glass)`・枠 1px `var(--glass-line)`・`backdrop-filter: blur(4px)`・角 `var(--r-card)`・余白 8px 12px 9px。字は `var(--ink)`・13px・行の高さ 1.55・字間 0.01em。一言のない吹き出し (「こんばんは」) は地をもっと淡く (rgba(230, 232, 244, 0.07))。昼は白いガラス (地 `var(--day-glass)`・枠 rgba(255, 255, 255, 0.95)・字 `var(--day-ink)`)
+  - 字の段: 見出しの行 (`.bubble-meta`) は `var(--muted)` (昼 `var(--day-muted)`)・10px・字間 0.04em・行の高さ 1.4 / 一言 (`.bubble-word`) は吹き出しの 13px / 「こんばんは」は一言より淡く小さめ
 - 下の台 (`.dock`、`src/SkyScreen.tsx`): 下に固定 (左右 16px・下は 16px に `env(safe-area-inset-bottom)` を足す)。中は上から ◎ (右端) と一言の欄 (左右いっぱい) を 8px あけて縦に積む。台の空いたところは `pointer-events: none` で空のドラッグを通し、中の部品だけ押せる
 
 ## 昼の空
@@ -74,8 +76,8 @@
 - 中身: 上に `.bubble-meta` (自分なら「わたし」、ほかは「<地方> · <何分前>」と右端に ⋯ (`button.more`、`aria-label="その他"`)。地方を選ばなかった人は「どこか」)、下に `.bubble-word` (一言。なければ「こんばんは」で `hello` を付ける)。一言は文字としてだけ出す (生の HTML にしない)。自分の吹き出しには ⋯ を出さない
 - どの星か: 開いたとき・「自分の星へ戻る」のあとは自分の星。空を 5px 以上動かして離したら、止めた場所の真ん中にいちばん近い星 (いちいちタップしなくてよい)。星を押したらその星。タップ (5px 未満) や止められた指 (pointercancel) では選び直さない
 - 真ん中に印 (円・十字) は置かない。どの星かは吹き出しで分かる
-- 形 (変に折り返さない): 幅は字数に合わせる (`width: max-content`、最大 `min(18em, 100vw - 32px)`)。余白 8px 12px・角 12px
-  - 見出しの行 (`.bubble-meta`): 1 行 (`white-space: nowrap`) で横に並べ (flex、間 4px)、字は 0.75em。⋯ は右端 (`margin-left: auto`)
+- 形 (変に折り返さない): 幅は字数に合わせる (`width: max-content`、最大 `min(18em, 100vw - 32px)`)。余白 8px 12px 9px・角 `var(--r-card)` (見た目は「部品」の吹き出し)
+  - 見出しの行 (`.bubble-meta`): 1 行 (`white-space: nowrap`) で横に並べ (flex、間 4px)、字は 10px。⋯ は右端 (`margin-left: auto`)
   - 一言 (`.bubble-word`): 1 行は 14em まで。行の長さをそろえ (`text-wrap: balance`)、日本語の禁則 (`line-break: strict`) と語の途中で切らない (`word-break: keep-all`)。長い英数字だけは折る (`overflow-wrap: anywhere`)
   - 「こんばんは」(`.bubble-word.hello`): 一言より淡く (opacity 0.6)、小さめ (0.85em)
   - 書体は本文の字 (`--font-body`) を受け継ぐ。外からフォントを読まない

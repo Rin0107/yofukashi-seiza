@@ -287,18 +287,37 @@ main {
   translate: -50% calc(-100% - 14px);
   width: max-content;
   max-width: min(18em, calc(100vw - 32px));
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: #fff8e1;
-  color: #0b1026;
+  padding: 8px 12px 9px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-card);
+  background: var(--glass);
+  backdrop-filter: blur(4px);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
   pointer-events: none;
+}
+.bubble:has(.bubble-word.hello) {
+  background: rgba(230, 232, 244, 0.07);
+}
+[data-sky="day"] .bubble {
+  background: var(--day-glass);
+  border-color: rgba(255, 255, 255, 0.95);
+  color: var(--day-ink);
 }
 .bubble-meta {
   display: flex;
   gap: 4px;
   align-items: center;
   white-space: nowrap;
-  font-size: 0.75em;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+}
+[data-sky="day"] .bubble-meta {
+  color: var(--day-muted);
 }
 .bubble-meta .more {
   margin-left: auto;
