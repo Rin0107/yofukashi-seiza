@@ -16,6 +16,7 @@
 | `star_actions` | 送った回数を数えるための記録。合言葉の SHA-256・種類・時刻                                            | 送りすぎを止めるため。1 時間で消える                                               |
 
 - 「アカウントと全データを消す」で、上の行は全部消える
+- 雛形 (服のアプリ) の表 clothes・outfits・outfit_items は migrations/0003_drop_clothes.sql で消した (服の写真もコーデも、もう持たない)
 
 ## Cookie
 
