@@ -11,6 +11,8 @@ import { skyPhase } from "./sun";
 import { TERMS_VERSION } from "./terms";
 import { WordForm } from "./WordForm";
 
+/** hello の答えが来るまでの、端末の中だけの自分の星の id。 */
+export const LOCAL_ME = "local";
 /** 一度に見せる星の数の上限。 */
 export const SKY_MAX = 150;
 /** 「非表示にしました・元に戻す」を出しておく時間 (ms)。 */
@@ -95,21 +97,23 @@ export function SkyScreen() {
   };
   /** 自分で置いた・消した一言 (undefined なら空の答えのまま)。次に空を読むまでの間も画面に出す。 */
   const [myWord, setMyWord] = useState<string | null | undefined>(undefined);
-  const shown = (me ? shownStars(me, sky ?? { count: 0, stars: [] }, hiddenIds) : []).map((s) =>
-    s.id === me?.id && myWord !== undefined ? { ...s, word: myWord } : s,
+  const [mine, setMine] = useState(() => myRegion());
+  const [now] = useState(() => Date.now());
+  /** 自分の星: hello が通ればサーバーの星、まだ (または断られた) なら端末の中だけの星。開いた瞬間から真ん中に灯す。 */
+  const self: Me = me ?? { id: LOCAL_ME, arrivedAt: now, region: mine };
+  const shown = shownStars(self, sky ?? { count: 0, stars: [] }, hiddenIds).map((s) =>
+    s.id === self.id && myWord !== undefined ? { ...s, word: myWord } : s,
   );
-  const selfWord = shown.find((s) => s.id === me?.id)?.word ?? null;
+  const selfWord = shown.find((s) => s.id === self.id)?.word ?? null;
   /** 一言を置いた・消した: 自分の星の一言を変えて、吹き出しを自分の星にする。 */
   const onWord = (w: string | null) => {
     setMyWord(w);
     setPicked(null);
   };
-  const pos = me
-    ? place(
-        shown.map((s) => s.id),
-        me.id,
-      )
-    : {};
+  const pos = place(
+    shown.map((s) => s.id),
+    self.id,
+  );
   const grab = useRef<Grab | null>(null);
   const homing = useRef<ReturnType<typeof setInterval> | null>(null);
   const stopHoming = () => {
@@ -202,7 +206,6 @@ export function SkyScreen() {
     setFailed(false);
     setTries((n) => n + 1);
   };
-  const [mine, setMine] = useState(() => myRegion());
   const [settings, setSettings] = useState(false);
   /** 地方を変えた hello の連番。続けて変えたとき、最後の呼び出しの答えだけを使う。 */
   const regionSeq = useRef(0);
@@ -230,11 +233,10 @@ export function SkyScreen() {
     setUndoable(null);
     keepHidden([]);
   };
-  const [now] = useState(() => Date.now());
   /** 星の場所 (画面の真ん中から、px)。 */
   const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
   const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
-  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === me?.id);
+  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === self.id);
   // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。描くたびに空の色を合わせる
   const phase = skyPhase(new Date(), mine);
   const day = phase === "day";
@@ -282,7 +284,7 @@ export function SkyScreen() {
         onPointerCancel={onPointerCancel}
       >
         {shown.map((s) => {
-          const self = s.id === me?.id;
+          const isSelf = s.id === self.id;
           const t = tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
           // 昼の雲は opacity を使わない (重なっても色が変わらないよう、白さは CSS の color-mix で)
@@ -298,10 +300,10 @@ export function SkyScreen() {
               type="button"
               className={day ? "cloud" : "star"}
               data-star={s.id}
-              data-self={self ? "" : undefined}
+              data-self={isSelf ? "" : undefined}
               data-word={s.word !== null ? "" : undefined}
               data-tier={t}
-              aria-label={self ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
+              aria-label={isSelf ? "わたしの星" : `${regionLabel(asRegion(s.region))}の星`}
               style={style as CSSProperties}
               onClick={() => setPicked(s.id)}
             />
@@ -311,7 +313,7 @@ export function SkyScreen() {
           <Bubble
             key={chosen.id}
             onHide={() => hide(chosen.id)}
-            self={chosen.id === me?.id}
+            self={chosen.id === self.id}
             region={asRegion(chosen.region)}
             arrivedAt={chosen.arrivedAt}
             now={now}
