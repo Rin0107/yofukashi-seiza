@@ -1,10 +1,45 @@
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
+  --night: #0b1026;
+  --sky-top: #18203a;
+  --sky-bottom: #0a0d1a;
+  --ink: #e6e8f4;
+  --muted: #9aa3c7;
+  --gold: #f2d9a0;
+  --gold-glow: rgba(242, 217, 160, 0.35);
+  --on-gold: #121528;
+  --self-star: #ffffff;
+  --self-glow: rgba(255, 255, 255, 0.45);
+  --glass: rgba(230, 232, 244, 0.12);
+  --glass-line: rgba(230, 232, 244, 0.2);
+  --field: #1a2040;
+  --pop: #1e2340;
+  --day-top: #6f9dd3;
+  --day-mid: #9dbee4;
+  --day-low: #cadcef;
+  --day-bottom: #e2ebf5;
+  --day-ink: #13233d;
+  --day-muted: #4e6890;
+  --day-accent: #2a4a7a;
+  --day-glass: rgba(255, 255, 255, 0.82);
+  --day-field: #f4f8fc;
+  --cloud-self: #fff6e4;
+  --cloud-self-glow: rgba(255, 196, 120, 0.55);
+  --r-pill: 999px;
+  --r-card: 12px;
+  --font-body:
+    "zen maru gothic", "hiragino maru gothic pron", "hiragino sans", "yu gothic", system-ui, sans-serif;
+  --font-title: "shippori mincho b1", "hiragino mincho pron", "yu mincho", serif;
 }
 body {
   margin: 0;
   background: #0b1026;
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+h1,
+h2 {
+  font-family: var(--font-title);
 }
 main {
   max-width: 40rem;
