@@ -55,7 +55,13 @@ describe("道と答えの形", () => {
       expect(r.status, id).toBe(400);
       expect(await r.json()).toEqual({ error: "ID の形が違う" });
     }
-    const ok = await handleApi(new Request(ORIGIN, { method: "DELETE" }), `items/${"x".repeat(64)}`, store, "u", 0);
+    const ok = await handleApi(
+      new Request(ORIGIN, { method: "DELETE" }),
+      `items/${"x".repeat(64)}`,
+      store,
+      "u",
+      0,
+    );
     expect(ok.status).toBe(404);
   });
 });
