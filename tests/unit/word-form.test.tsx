@@ -46,5 +46,5 @@ test("消すのをサーバーが断ったら、その文を出す", async () =>
 
 test("一言がなければ「ひとことを消す」は出さない", async () => {
   const { el } = await render(null);
-  expect([...el.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["置く"]);
+  expect([...el.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["↑"]);
 });

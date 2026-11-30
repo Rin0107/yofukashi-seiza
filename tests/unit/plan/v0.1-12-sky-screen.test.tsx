@@ -8,7 +8,7 @@ import { MIN, NOW, render, setup, star, teardown } from "./app-harness";
 
 afterEach(teardown);
 
-test("AC-1: 開くと合言葉・地方・版で hello を呼び、上に「今 214 人起きてる」", async () => {
+test("AC-1: 開くと合言葉・地方・版で hello を呼び、上に「214 人が起きています」", async () => {
   const w = setup();
   const el = await render();
   const hello = w.calls.find((c) => c.startsWith("POST hello")) as string;
@@ -17,7 +17,7 @@ test("AC-1: 開くと合言葉・地方・版で hello を呼び、上に「今 
   expect(body.terms).toBe(1);
   expect(body.key).toMatch(/^[A-Za-z0-9_-]{43}$/);
   expect(w.calls).toContain("GET sky");
-  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("214 人が起きています");
 });
 
 test("AC-2: 星はボタン (button[data-star])。自分の星には data-self と「わたしの星」の名前", async () => {
@@ -72,7 +72,7 @@ test("AC-5: 人が多い夜は見える星を 150 個に間引く。数は本当
   };
   const el = await render();
   expect(el.querySelectorAll("[data-star]").length).toBe(150);
-  expect(el.querySelector("header")?.textContent).toContain("今 300 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("300 人が起きています");
 });
 
 test("AC-6: sky が自分の星を返さなくても、自分の星は真ん中に出る", async () => {
