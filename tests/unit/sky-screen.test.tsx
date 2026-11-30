@@ -27,7 +27,8 @@ test("sky が失敗すると、人数を出さずに「空を読めなかった�
   const header = el.querySelector("header") as HTMLElement;
   expect(header.textContent).not.toContain("人起きてる");
   expect(header.querySelector('[role="alert"]')?.textContent).toContain("空を読めなかった");
-  expect(el.querySelectorAll("[data-star]").length).toBe(0);
+  expect(el.querySelectorAll("[data-star]").length).toBe(1);
+  expect(star(el, "me")).not.toBeNull();
   w.routes.sky = sky;
   await click(button(el, "もう一度読む"));
   expect(header.textContent).toContain("今 214 人起きてる");

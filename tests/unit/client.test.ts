@@ -1,11 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-
-const browser = vi.hoisted(() => ({ startRegistration: vi.fn(), startAuthentication: vi.fn() }));
-vi.mock("@simplewebauthn/browser", () => browser);
-
 import { z } from "zod";
-import { api, ApiError, call } from "../../src/client";
-import { login, register } from "../../src/passkey";
+import { ApiError, call, stars } from "../../src/client";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -24,8 +19,8 @@ function stubFetch(...answers: [number, unknown][]) {
 describe("call", () => {
   test("GET は本文なし、送るときは JSON。同じ origin の Cookie を付ける", async () => {
     const f = stubFetch([200, { ok: true }], [200, { ok: true }]);
-    await call("me", z.object({ ok: z.boolean() }));
-    expect(f).toHaveBeenLastCalledWith("/api/me", {
+    await call("sky", z.object({ ok: z.boolean() }));
+    expect(f).toHaveBeenLastCalledWith("/api/sky", {
       method: "GET",
       credentials: "same-origin",
       headers: {},
@@ -40,8 +35,8 @@ describe("call", () => {
     });
   });
   test("失敗はサーバーの文言か、なければ状態の番号で ApiError", async () => {
-    stubFetch([400, { error: "服の形が違う" }], [502, undefined]);
-    await expect(call("a", z.unknown())).rejects.toEqual(new ApiError(400, "服の形が違う"));
+    stubFetch([400, { error: "形が違う" }], [502, undefined]);
+    await expect(call("a", z.unknown())).rejects.toEqual(new ApiError(400, "形が違う"));
     const e = await call("a", z.unknown()).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(ApiError);
     expect((e as ApiError).status).toBe(502);
@@ -57,108 +52,32 @@ describe("call", () => {
   });
 });
 
-describe("api", () => {
-  test("それぞれの道と方法", async () => {
-    const outfit = {
-      id: "o",
-      wornOn: "2026-11-15",
-      tempMax: 1,
-      tempMin: 0,
-      humidity: 1,
-      precip: 0,
-      itemIds: ["a"],
-    };
+describe("stars", () => {
+  test("それぞれの道・方法・本文", async () => {
+    const star = { id: "s", region: "関東", word: null, arrivedAt: 1 };
     const f = stubFetch(
-      [200, { clothes: [{ id: "a", kind: "top", warmth: 1, label: "", createdAt: 1 }] }],
-      [201, { id: "a" }],
+      [200, { id: "s", arrivedAt: 1, region: "関東" }],
+      [200, { count: 1, stars: [star] }],
       [200, { ok: true }],
-      [200, { outfits: [outfit] }],
-      [201, { id: "o" }],
-    );
-    expect((await api.clothes())[0]?.id).toBe("a");
-    expect(await api.addClothing({ kind: "top", warmth: 1, label: "", photo: "AA==" })).toEqual({ id: "a" });
-    await api.deleteClothing("a/b");
-    expect(await api.outfits()).toEqual([outfit]);
-    const rest = { wornOn: outfit.wornOn, tempMax: 1, tempMin: 0, humidity: 1, precip: 0, itemIds: ["a"] };
-    await api.addOutfit(rest);
-    expect(
-      f.mock.calls.map(
-        (c) => `${(c as unknown as [string, { method: string }])[1].method} ${(c as unknown[])[0]}`,
-      ),
-    ).toEqual([
-      "GET /api/clothes",
-      "POST /api/clothes",
-      "DELETE /api/clothes/a%2Fb",
-      "GET /api/outfits",
-      "POST /api/outfits",
-    ]);
-    expect(api.photoUrl("a b")).toBe("/api/clothes/a%20b/photo");
-  });
-});
-
-describe("passkey", () => {
-  test("登録: options を受け取り、端末で作り、確かめに送る", async () => {
-    const f = stubFetch([200, { challengeId: "c1", options: { challenge: "x" } }], [200, { ok: true }]);
-    browser.startRegistration.mockResolvedValue({ id: "cred" });
-    await register("わたし");
-    expect(browser.startRegistration).toHaveBeenCalledWith({ optionsJSON: { challenge: "x" } });
-    expect(JSON.parse((f.mock.calls[0] as unknown as [string, { body: string }])[1].body)).toEqual({
-      displayName: "わたし",
-    });
-    expect(JSON.parse((f.mock.calls[1] as unknown as [string, { body: string }])[1].body)).toEqual({
-      challengeId: "c1",
-      response: { id: "cred" },
-    });
-  });
-  test("ログイン: options を受け取り、端末で選び、確かめに送る", async () => {
-    const f = stubFetch([200, { challengeId: "c2", options: { challenge: "y" } }], [200, { ok: true }]);
-    browser.startAuthentication.mockResolvedValue({ id: "cred" });
-    await login();
-    expect(browser.startAuthentication).toHaveBeenCalledWith({ optionsJSON: { challenge: "y" } });
-    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/auth/login/options");
-    expect((f.mock.calls[1] as unknown as [string])[0]).toBe("/api/auth/login/verify");
-  });
-  test("送る道・方法・本文 (登録とログイン)", async () => {
-    const f = stubFetch(
-      [200, { challengeId: "c1", options: { challenge: "x" } }],
-      [200, { ok: true }],
-      [200, { challengeId: "c2", options: { challenge: "y" } }],
       [200, { ok: true }],
     );
-    browser.startRegistration.mockResolvedValue({ id: "r" });
-    browser.startAuthentication.mockResolvedValue({ id: "a" });
-    await register("n");
-    await login();
+    expect(await stars.hello("k", "関東", 1)).toEqual({ id: "s", arrivedAt: 1, region: "関東" });
+    expect(await stars.sky()).toEqual({ count: 1, stars: [star] });
+    expect(await stars.setWord("k", "眠れない", 1)).toEqual({ ok: true });
+    expect(await stars.clearWord("k")).toEqual({ ok: true });
     const sent = f.mock.calls.map((c) => {
       const [url, init] = c as unknown as [string, { method: string; body?: string }];
       return [url, init.method, init.body === undefined ? undefined : JSON.parse(init.body)];
     });
     expect(sent).toEqual([
-      ["/api/auth/register/options", "POST", { displayName: "n" }],
-      ["/api/auth/register/verify", "POST", { challengeId: "c1", response: { id: "r" } }],
-      ["/api/auth/login/options", "POST", undefined],
-      ["/api/auth/login/verify", "POST", { challengeId: "c2", response: { id: "a" } }],
+      ["/api/hello", "POST", { key: "k", region: "関東", terms: 1 }],
+      ["/api/sky", "GET", undefined],
+      ["/api/word", "PUT", { key: "k", word: "眠れない", terms: 1 }],
+      ["/api/word", "DELETE", { key: "k" }],
     ]);
   });
-  test("options に問題がない・確かめの答えが ok でなければ止まる", async () => {
-    stubFetch([200, { challengeId: "c", options: {} }]);
-    await expect(login()).rejects.toThrow();
-    expect(browser.startAuthentication).not.toHaveBeenCalled();
-    stubFetch([200, { challengeId: "c", options: { challenge: "y" } }], [200, { ok: false }]);
-    browser.startAuthentication.mockResolvedValue({ id: "a" });
-    await expect(login()).rejects.toThrow();
-    stubFetch([200, { challengeId: "c", options: { challenge: "y" } }], [200, { ok: false }]);
-    browser.startRegistration.mockResolvedValue({ id: "r" });
-    await expect(register("n")).rejects.toThrow();
+  test("答えが ok でなければ止まる", async () => {
     stubFetch([200, { ok: false }]);
-    await expect(api.deleteClothing("a")).rejects.toThrow();
-  });
-  test("確かめられなければ ApiError", async () => {
-    stubFetch(
-      [200, { challengeId: "c2", options: { challenge: "y" } }],
-      [401, { error: "パスキーを確かめられない" }],
-    );
-    browser.startAuthentication.mockResolvedValue({ id: "cred" });
-    await expect(login()).rejects.toThrow("パスキーを確かめられない");
+    await expect(stars.clearWord("k")).rejects.toThrow();
   });
 });
