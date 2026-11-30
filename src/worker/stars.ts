@@ -1,5 +1,6 @@
 // ログインなしの星の API。合言葉は SHA-256 にしてから使い、IP・位置・ブラウザの名前 (UA) は読まない。ログを出さない。
 import { z } from "zod";
+import { findPersonalInfo } from "../pii";
 import { isRegion } from "../regions";
 import { TERMS_VERSION } from "../terms";
 import { json, readJson } from "./api";
@@ -8,10 +9,30 @@ import { randomId } from "./session";
 
 const Key = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const Hello = z.object({ key: Key, region: z.string().refine(isRegion), terms: z.number().int() });
+const Word = z.object({ key: Key, word: z.string().max(200), terms: z.number().int() });
+const Clear = z.object({ key: Key });
+
+/** 空の答えの形。星は 4 つの欄だけ (owner などを足してしまう変更を防ぐ)。 */
+const SkyAnswer = z
+  .object({
+    count: z.number().int(),
+    stars: z.array(
+      z
+        .object({ id: z.string(), region: z.string(), word: z.string().nullable(), arrivedAt: z.number() })
+        .strict(),
+    ),
+  })
+  .strict();
 
 /** 1 時間に灯せる回数 (同じ端末)。 */
 const HELLO_PER_HOUR = 120;
 const HOUR_MS = 3_600_000;
+/** 1 時間に置ける一言の回数 (同じ端末 / 全員)。 */
+const WORD_PER_HOUR = 10;
+const WORD_PER_HOUR_ALL = 600;
+const WORD_MAX = 25;
+/** 改行などの制御文字。 */
+const CONTROL = /\p{Cc}/u;
 
 /** 端末の合言葉を SHA-256 (16 進 64 字) にする。合言葉そのものは残さない。 */
 export async function ownerOf(key: string): Promise<string> {
@@ -38,6 +59,37 @@ async function hello(req: Request, store: Store, now: number): Promise<Response>
   return reply({ id: star.id, arrivedAt: star.arrivedAt, region: p.data.region });
 }
 
+async function sky(store: Store, now: number): Promise<Response> {
+  return reply(SkyAnswer.parse(await store.sky(now)));
+}
+
+async function putWord(req: Request, store: Store, now: number): Promise<Response> {
+  const p = Word.safeParse(await readJson(req));
+  if (!p.success) return reply({ error: "形が違う" }, 400);
+  if (p.data.terms !== TERMS_VERSION) return reply({ error: "規約に同意していない" }, 403);
+  const w = p.data.word.trim();
+  if (w === "" || [...w].length > WORD_MAX) return reply({ error: "ひとことは 25 字まで" }, 400);
+  if (CONTROL.test(w)) return reply({ error: "改行は使えません" }, 400);
+  const kind = findPersonalInfo(w);
+  if (kind) return reply({ error: `個人が分かることは書けません (${kind})` }, 400);
+  const owner = await ownerOf(p.data.key);
+  if (
+    (await store.countActions(owner, "word", now - HOUR_MS)) >= WORD_PER_HOUR ||
+    (await store.countActions(null, "word", now - HOUR_MS)) >= WORD_PER_HOUR_ALL
+  )
+    return reply({ error: "少し待ってください" }, 429);
+  await store.recordAction(owner, "word", now);
+  if (!(await store.setWord(owner, w, now))) return reply({ error: "星がない" }, 404);
+  return reply({ ok: true });
+}
+
+async function clearWord(req: Request, store: Store): Promise<Response> {
+  const p = Clear.safeParse(await readJson(req));
+  if (!p.success) return reply({ error: "形が違う" }, 400);
+  if (!(await store.clearWord(await ownerOf(p.data.key)))) return reply({ error: "星がない" }, 404);
+  return reply({ ok: true });
+}
+
 /** 星の道なら答えを返す。ほかの道なら null。 */
 export async function handleStars(
   req: Request,
@@ -46,5 +98,8 @@ export async function handleStars(
   now: number,
 ): Promise<Response | null> {
   if (req.method === "POST" && path === "hello") return hello(req, store, now);
+  if (req.method === "GET" && path === "sky") return sky(store, now);
+  if (req.method === "PUT" && path === "word") return putWord(req, store, now);
+  if (req.method === "DELETE" && path === "word") return clearWord(req, store);
   return null;
 }
