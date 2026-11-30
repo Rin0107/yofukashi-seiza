@@ -58,6 +58,17 @@ export function shownStars(me: Me, sky: Sky, hide: readonly string[] = []): SkyS
 }
 
 /** サーバーが「規約に同意していない」と答えた (規約の版が上がった)。 */
+const pad2 = (n: number) => String(n).padStart(2, "0");
+/** 見出しの日時「11月27日 2:14」(端末の時計)。 */
+export const clockText = (t: number) => {
+  const d = new Date(t);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${pad2(d.getMinutes())}`;
+};
+/** time 要素の datetime「YYYY-MM-DDTHH:mm」(端末の時計)。 */
+export const clockDateTime = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
 const termsChanged = (e: unknown) => e instanceof ApiError && e.status === 403;
 
 export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = {}) {
@@ -341,14 +352,16 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
             </button>
           </p>
         ) : sky && me ? (
-          day ? (
-            <>{sky.count} 人がいます</>
-          ) : (
-            <>今 {sky.count} 人起きてる</>
-          )
+          <span className="count-line">
+            <b className="count">{sky.count}</b>{" "}
+            <small className="count-label">{day ? "人がいます" : "人が起きています"}</small>
+          </span>
         ) : (
           <p aria-live="polite">空を読んでいます…</p>
         )}
+        <time className="clock" dateTime={clockDateTime(now)}>
+          {clockText(now)}
+        </time>
         {/* 印 (⚙) は CSS の ::before で出す (見出しの文字に混ぜない) */}
         <button
           ref={gearRef}
@@ -356,7 +369,23 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
           className="settings"
           aria-label="設定"
           onClick={() => setSettings(true)}
-        />
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+            <circle cx="12" cy="12" r="6.5" />
+          </svg>
+        </button>
       </header>
       <div
         className="sky"
@@ -416,10 +445,12 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
           </button>
         </div>
       )}
-      <WordForm word={selfWord} onWord={onWord} />
-      <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
-        ◎
-      </button>
+      <div className="dock">
+        <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
+          ◎
+        </button>
+        <WordForm word={selfWord} onWord={onWord} />
+      </div>
       {settings && (
         <Settings region={mine} onRegion={changeRegion} onShowAll={showAll} onClose={closeSettings} />
       )}
