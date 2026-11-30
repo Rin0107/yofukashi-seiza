@@ -54,6 +54,7 @@
 - メニュー (`.menu`、`role="menu"`): ⋯ を押すと出る小さな暗い板 (見本 案 D の `.pop`)。吹き出しの下の外、右端をそろえて 6px あけて出す (`top: calc(100% + 6px)`・`right: 0`)。一言にかぶせない。夜は地 `var(--pop)`・枠 1px `var(--glass-line)`・角 `var(--r-card)`・影 0 8px 20px rgba(0, 0, 0, 0.45)・幅 80px 以上・余白 4px、項目 (`[role="menuitem"]`) は字 `var(--ink)`・角 8px・高さ 2.75rem 以上。昼は白い板 (地 #ffffff・枠 #d5e0ee・影 0 8px 20px rgba(40, 70, 120, 0.2))、項目の字は `var(--day-ink)`
 - 知らせ (`.toast`、`role="status"`): 丸い半透明のガラスの帯 (見本 案 D の `.toast`)。夜は地 rgba(230, 232, 244, 0.14)・`backdrop-filter: blur(6px)`・角 `var(--r-pill)`・字 `var(--ink)`・0.8rem・余白 4px 8px 4px 16px。中のボタン (「元に戻す」) は地も枠もない金色の太字 (`var(--gold)`・700、高さ 2.75rem 以上)。昼は白いガラス (地 rgba(255, 255, 255, 0.85)・字 `var(--day-ink)`)、ボタンの字は #2a5ba8
 - ボタン: `.btn-primary` (金色の丸、1 画面に 1 つ・決める動き。地 `var(--gold)`・字 `var(--on-gold)`・太字 700・枠なし・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1.5rem)・`.btn-quiet` (淡い枠の丸、読む・戻すなどの動き。地なし (transparent)・枠 1px `var(--glass-line)`・字 `var(--ink)`・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1rem)。ほかのボタンの形を作らない
+- チップ (`.chip`、`src/RegionPicker.tsx`): 地方の選択 (初めての画面と設定のシート)。並びは枠のない fieldset (`.region-picker`、間 8px で折り返す。legend は 0.8rem・`var(--muted)`)。1 つずつ丸い淡い枠 (枠 1px `var(--glass-line)`・角 `var(--r-pill)`・字 `var(--ink)`・高さ 2.75rem 以上・左右 14px)。選んだものは金色 (地と枠 `var(--gold)`・字 `var(--on-gold)`)。ラジオは見えなくする (opacity 0。display: none にしない) のでキーボードと読み上げは今までどおり。焦点はチップに金色の輪 (2px・2px 離す)
 - 設定のシート (`.sheet`、`src/Settings.tsx`): 夜の板 (地 `var(--pop)`・字 `var(--ink)`・上に 1px `var(--glass-line)` の線、上の角だけ丸く 16px)。題 (h2) は `var(--font-title)`。「利用規約」「プライバシーポリシー」「非表示をすべて戻す」は `.btn-quiet`、「閉じる」は `.btn-primary`
 - 下の台 (`.dock`、`src/SkyScreen.tsx`): 下に固定 (左右 16px・下は 16px に `env(safe-area-inset-bottom)` を足す)。中は上から ◎ (右端) と一言の欄 (左右いっぱい) を 8px あけて縦に積む。台の空いたところは `pointer-events: none` で空のドラッグを通し、中の部品だけ押せる
 
@@ -100,7 +101,7 @@
 - 開き方: 空の画面の上の右の ⚙ (`button.settings`、`aria-label="設定"`。印は CSS の `::before` で出し、見出しの文字に混ぜない)。読み込み中・失敗のときも押せる (規約とポリシーはいつでも読める)。⚙ は 2.75rem 四方 (44px 以上)。見出し (`.sky-header`) は右に 3.25rem・左に 16px の余白を取り、文字は ⚙ の手前で折り返す (360px でも重ならない)
 - 部品: `Settings` (`src/Settings.tsx`、`.sheet`、`role="dialog"`・`aria-modal="true"`・`aria-label="設定"`)。下に固定 (幅は 40rem まで)、上の角だけ丸く (16px)、下の余白に `env(safe-area-inset-bottom)` を足す。高さは 80vh まで、長ければスクロール。重なりの順: 空の上 (.home・.toast より上)、規約とポリシーの `.dialog` はさらにその上
 - 中身 (上から):
-  - 地方 (`RegionPicker`、`src/RegionPicker.tsx`、`fieldset[aria-label="あなたの地方"]`): 7 つの地方と「どこか」の 8 つのラジオ。初めての画面と同じ部品。今の地方が選ばれている。変えたらすぐ端末に残し (`yofukashi-seiza:region`)、その地方で灯し直す (`POST /api/hello`。失敗しても前の星のまま)。明るさの段と昼夜もその地方で決め直す
+  - 地方 (`RegionPicker`、`src/RegionPicker.tsx`、`fieldset[aria-label="あなたの地方"]`): 7 つの地方と「どこか」の 8 つのチップ (`.chip`)。初めての画面と同じ部品。今の地方が選ばれている。変えたらすぐ端末に残し (`yofukashi-seiza:region`)、その地方で灯し直す (`POST /api/hello`。失敗しても前の星のまま)。明るさの段と昼夜もその地方で決め直す
   - 「利用規約」「プライバシーポリシー」: `LegalDialog` をシートの上に重ねて開く
   - 「非表示をすべて戻す」: 端末の非表示の一覧を空にし、星がすぐ空に戻る。「元に戻す」の知らせは消す
   - 「閉じる」: シートを閉じる
@@ -147,3 +148,4 @@
 - 2026-12-01: 一言の欄を見本のとおりにした (金色の丸い ↑・placeholder「ひとこと」・字数は打つときだけ)。評価 3 の「送るボタンが灰色の四角」のため (#92)
 - 2026-12-01: 一言を置いたあとも欄が崩れないように、「ひとことを消す」を入力欄の上の行の右に小さな文字で出した。評価 3 の「入力欄が縮み、送るボタンが次の行に落ちる」のため (#93)
 - 2026-12-01: ◎ を一言の欄の上の右端に浮かべ、見本のガラスの丸にした。欄と ◎ は下の台 (.dock) にまとめた。評価 3 の「◎ が欄の右に並び、濃い紺の丸」のため (#94)
+- 2026-12-01: 地方の選択を、ブラウザ既定の枠と青いラジオから丸いチップ (`.chip`、選んだものは金色) にした。評価 3 の design (#99)

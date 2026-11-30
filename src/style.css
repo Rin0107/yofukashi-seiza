@@ -53,11 +53,6 @@ main {
   background: #0b1026;
   color: #fff8e1;
 }
-.consent fieldset {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
 .consent label,
 .consent button {
   min-height: 2.75rem;
@@ -537,10 +532,47 @@ main {
   font-family: var(--font-title);
   font-size: 1.125rem;
 }
-.sheet fieldset {
+/* 地方の選択: 枠のない並び (.region-picker) に丸いチップ (.chip)。選んだものは金色。ラジオは見えなくしてもキーボードと読み上げで使える */
+.region-picker {
+  border: 0;
+  padding: 0;
+  margin: 0 0 12px;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 8px;
+}
+.region-picker legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 14px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-pill);
+  color: var(--ink);
+  cursor: pointer;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.chip:has(input:checked) {
+  background: var(--gold);
+  color: var(--on-gold);
+  border-color: var(--gold);
+}
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .sheet-row {
   display: flex;
