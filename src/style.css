@@ -130,7 +130,8 @@ main {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #fff8e1;
+  background: var(--gold);
+  box-shadow: 0 0 calc(10px * var(--size)) calc(2px * var(--size)) var(--gold-glow);
 }
 /* 自分の星は開いたときにふわっと灯る。位置は button の transform なので、動きは中の点 (::before) に付ける */
 @keyframes light-up {
@@ -147,13 +148,15 @@ main {
 }
 .star[data-self] {
   background: transparent;
+  box-shadow: none;
 }
 .star[data-self]::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: #fff8e1;
+  background: var(--self-star);
+  box-shadow: 0 0 12px 3px var(--self-glow);
   animation: light-up 1.2s ease-out 1;
 }
 /* 開いているあいだに来た星: ふわっと現れる。位置は button の transform なので scale で。明るさの opacity は触らない */
@@ -179,9 +182,14 @@ main {
     animation: none;
   }
 }
-.star[data-word] {
-  box-shadow: 0 0 0 1px #fff8e1;
-  outline-offset: 3px;
+.star[data-word]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  opacity: 0.5;
+  pointer-events: none;
 }
 /* 昼の空と雲: 雲は不透明な 1 つの形 (重なっても色が変わらない)。白さ (距離) は opacity でなく color-mix で。底は平ら */
 [data-sky="day"] .sky {
