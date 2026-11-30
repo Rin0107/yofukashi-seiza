@@ -433,6 +433,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
             arrivedAt={chosen.arrivedAt}
             now={now}
             word={chosen.word}
+            day={day}
             {...off(pos[chosen.id] as Pt)}
           />
         )}
