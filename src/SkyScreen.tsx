@@ -204,16 +204,19 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     });
   }, [tries]);
   const ready = me !== null;
+  /** この画面の main。文書から外れた (片付けられなかった) 画面は、戻ってきても灯さない。 */
+  const mainRef = useRef<HTMLElement>(null);
   // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (1 分おき)。失敗しても前の空のまま。
+  // 画面が隠れているあいだは呼ばない (起きていない人を数えない)。戻ったらすぐ 1 回ずつ。
   // 後片付けで必ず止める (StrictMode で 2 回走っても interval は 1 つずつ)。
   useEffect(() => {
     if (!ready) return;
-    const hello = setInterval(() => {
+    const relight = () => {
       stars.hello(starKey(), myRegion(), TERMS_VERSION).catch((e: unknown) => {
         if (termsChanged(e)) termsRef.current?.();
       });
-    }, HELLO_MS);
-    const sky = setInterval(() => {
+    };
+    const reread = () => {
       stars.sky().then(
         (s) => {
           setSky(s);
@@ -221,10 +224,25 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
         },
         () => undefined,
       );
+    };
+    const hello = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      relight();
+    }, HELLO_MS);
+    const sky = setInterval(() => {
+      if (document.visibilityState === "hidden") return;
+      reread();
     }, SKY_MS);
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || !mainRef.current?.isConnected) return;
+      relight();
+      reread();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(hello);
       clearInterval(sky);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [ready]);
   const retry = () => {
@@ -283,7 +301,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", SKY_COLOR[phase]);
   });
   return (
-    <main>
+    <main ref={mainRef}>
       <header className="sky-header" aria-live="polite">
         {helloError !== null ? (
           <p role="alert">
