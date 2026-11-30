@@ -28,6 +28,6 @@ test("AC-2: そのときも「空を読めなかった」と「もう一度読�
   expect(header.textContent).not.toContain("人起きてる");
   w.routes.sky = sky;
   await click(button(el, "もう一度読む"));
-  expect(header.textContent).toContain("今 214 人起きてる");
+  expect(header.textContent).toContain("214 人が起きています");
   expect(star(el, "s-kinki")).not.toBeNull();
 });
