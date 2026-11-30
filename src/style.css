@@ -476,3 +476,23 @@ main {
 .dialog {
   z-index: 5;
 }
+/* 見出しの人数と日時 (見本 案 D): 大きな数字、小さく淡いことばと日時 */
+.count {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.count-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.clock {
+  font-size: 11px;
+  color: var(--muted);
+}
+[data-sky="day"] .count-label,
+[data-sky="day"] .clock {
+  color: var(--day-muted);
+}
