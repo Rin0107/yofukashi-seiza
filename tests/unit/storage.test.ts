@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { clearAll, load, save } from "../../src/storage";
+import { clearAll, forgetOthers, load, save } from "../../src/storage";
 import { runs } from "./fc";
 
 const N = z.number().int();
@@ -51,5 +51,23 @@ describe("storage", () => {
     clearAll();
     expect(localStorage.getItem("yofukashi-seiza:a")).toBeNull();
     expect(localStorage.getItem("other-app:a")).toBe("1");
+  });
+
+  test("forgetOthers は残すキーとほかのアプリのキーを残し、このアプリのほかのキーを消す", () => {
+    save("key", "k");
+    save("city", "札幌");
+    localStorage.setItem("other-app:city", "keep");
+    forgetOthers(["key"]);
+    expect(localStorage.getItem("yofukashi-seiza:key")).toBe(JSON.stringify("k"));
+    expect(localStorage.getItem("yofukashi-seiza:city")).toBeNull();
+    expect(localStorage.getItem("other-app:city")).toBe("keep");
+  });
+
+  test("forgetOthers は localStorage が使えなくても落ちない", () => {
+    save("city", "札幌");
+    vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    expect(() => forgetOthers([])).not.toThrow();
   });
 });

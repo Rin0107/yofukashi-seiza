@@ -4,6 +4,9 @@ import { z } from "zod";
 import { isRegion, type RegionOrNone } from "./regions";
 import { load, save } from "./storage";
 
+/** 端末に置くキーの全部 (DATA.md の 4 つ)。これ以外のこのアプリのキーは、開いたときに消す。 */
+export const KEYS = ["key", "agreed", "region", "hidden"] as const;
+
 const Key = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const Agreed = z.number().int();
 const MyRegion = z.string().refine(isRegion);
