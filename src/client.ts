@@ -1,5 +1,5 @@
 // サーバー (/api/) との通信。答えは zod で検査してから使う。
-// ログイン (src/passkey.ts) のあとは Cookie (HttpOnly) が自動で付くので、ここでは何も持たない。
+// ログインはない。端末の合言葉は本文で送る (src/device.ts の starKey())。
 import { z } from "zod";
 
 export class ApiError extends Error {
@@ -33,38 +33,7 @@ export async function call<T>(
   return schema.parse(body);
 }
 
-export const ClothingSchema = z.object({
-  id: z.string(),
-  kind: z.string(),
-  warmth: z.number(),
-  label: z.string(),
-  createdAt: z.number(),
-});
-export type Clothing = z.infer<typeof ClothingSchema>;
-
-export const OutfitSchema = z.object({
-  id: z.string(),
-  wornOn: z.string(),
-  tempMax: z.number(),
-  tempMin: z.number(),
-  humidity: z.number(),
-  precip: z.number(),
-  itemIds: z.array(z.string()),
-});
-export type Outfit = z.infer<typeof OutfitSchema>;
-
 const Ok = z.object({ ok: z.literal(true) });
-const Created = z.object({ id: z.string() });
-
-export const api = {
-  clothes: async () => (await call("clothes", z.object({ clothes: z.array(ClothingSchema) }))).clothes,
-  addClothing: (c: { kind: string; warmth: number; label: string; photo: string }) =>
-    call("clothes", Created, { method: "POST", body: c }),
-  deleteClothing: (id: string) => call(`clothes/${encodeURIComponent(id)}`, Ok, { method: "DELETE" }),
-  outfits: async () => (await call("outfits", z.object({ outfits: z.array(OutfitSchema) }))).outfits,
-  addOutfit: (o: Omit<Outfit, "id">) => call("outfits", Created, { method: "POST", body: o }),
-  photoUrl: (id: string) => `/api/clothes/${encodeURIComponent(id)}/photo`,
-};
 
 export const SkyStarSchema = z.object({
   id: z.string(),
