@@ -369,7 +369,23 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
           className="settings"
           aria-label="設定"
           onClick={() => setSettings(true)}
-        />
+        >
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+            <circle cx="12" cy="12" r="6.5" />
+          </svg>
+        </button>
       </header>
       <div
         className="sky"

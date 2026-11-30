@@ -56,6 +56,7 @@
 - ボタン: `.btn-primary` (金色の丸、1 画面に 1 つ・決める動き。地 `var(--gold)`・字 `var(--on-gold)`・太字 700・枠なし・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1.5rem)・`.btn-quiet` (淡い枠の丸、読む・戻すなどの動き。地なし (transparent)・枠 1px `var(--glass-line)`・字 `var(--ink)`・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1rem)。ほかのボタンの形を作らない
 - チップ (`.chip`、`src/RegionPicker.tsx`): 地方の選択 (初めての画面と設定のシート)。並びは枠のない fieldset (`.region-picker`、間 8px で折り返す。legend は 0.8rem・`var(--muted)`)。1 つずつ丸い淡い枠 (枠 1px `var(--glass-line)`・角 `var(--r-pill)`・字 `var(--ink)`・高さ 2.75rem 以上・左右 14px)。選んだものは金色 (地と枠 `var(--gold)`・字 `var(--on-gold)`)。ラジオは見えなくする (opacity 0。display: none にしない) のでキーボードと読み上げは今までどおり。焦点はチップに金色の輪 (2px・2px 離す)
 - 設定のシート (`.sheet`、`src/Settings.tsx`): 夜の板 (地 `var(--pop)`・字 `var(--ink)`・上に 1px `var(--glass-line)` の線、上の角だけ丸く 16px)。題 (h2) は `var(--font-title)`。「利用規約」「プライバシーポリシー」「非表示をすべて戻す」は `.btn-quiet`、「閉じる」は `.btn-primary`
+- 印 (アイコン): svg の線、太さ 1.5、currentColor、22px (`aria-hidden="true"`、塗りなし)。記号の字は使わない。使う場所: ⚙ (`.sky-header .settings`)
 - 下の台 (`.dock`、`src/SkyScreen.tsx`): 下に固定 (左右 16px・下は 16px に `env(safe-area-inset-bottom)` を足す)。中は上から ◎ (右端) と一言の欄 (左右いっぱい) を 8px あけて縦に積む。台の空いたところは `pointer-events: none` で空のドラッグを通し、中の部品だけ押せる
 
 ## 昼の空
@@ -98,7 +99,7 @@
 
 ## 設定のシート
 
-- 開き方: 空の画面の上の右の ⚙ (`button.settings`、`aria-label="設定"`。印は CSS の `::before` で出し、見出しの文字に混ぜない)。読み込み中・失敗のときも押せる (規約とポリシーはいつでも読める)。⚙ は 2.75rem 四方 (44px 以上)。見出し (`.sky-header`) は右に 3.25rem・左に 16px の余白を取り、文字は ⚙ の手前で折り返す (360px でも重ならない)
+- 開き方: 空の画面の上の右の ⚙ (`button.settings`、`aria-label="設定"`。印は線の絵 (svg、「部品」の印)。見出しの文字に混ぜない。色は夜 `var(--muted)`・昼 `var(--day-accent)`)。読み込み中・失敗のときも押せる (規約とポリシーはいつでも読める)。⚙ は 2.75rem 四方 (44px 以上)。見出し (`.sky-header`) は右に 3.25rem・左に 16px の余白を取り、文字は ⚙ の手前で折り返す (360px でも重ならない)
 - 部品: `Settings` (`src/Settings.tsx`、`.sheet`、`role="dialog"`・`aria-modal="true"`・`aria-label="設定"`)。下に固定 (幅は 40rem まで)、上の角だけ丸く (16px)、下の余白に `env(safe-area-inset-bottom)` を足す。高さは 80vh まで、長ければスクロール。重なりの順: 空の上 (.home・.toast より上)、規約とポリシーの `.dialog` はさらにその上
 - 中身 (上から):
   - 地方 (`RegionPicker`、`src/RegionPicker.tsx`、`fieldset[aria-label="あなたの地方"]`): 7 つの地方と「どこか」の 8 つのチップ (`.chip`)。初めての画面と同じ部品。今の地方が選ばれている。変えたらすぐ端末に残し (`yofukashi-seiza:region`)、その地方で灯し直す (`POST /api/hello`。失敗しても前の星のまま)。明るさの段と昼夜もその地方で決め直す
@@ -150,3 +151,4 @@
 - 2026-12-01: ◎ を一言の欄の上の右端に浮かべ、見本のガラスの丸にした。欄と ◎ は下の台 (.dock) にまとめた。評価 3 の「◎ が欄の右に並び、濃い紺の丸」のため (#94)
 - 2026-12-01: 地方の選択を、ブラウザ既定の枠と青いラジオから丸いチップ (`.chip`、選んだものは金色) にした。評価 3 の design (#99)
 - 2026-12-01: 同意の画面の規約・ポリシーを `.btn-quiet`、規約とポリシーの「閉じる」を `.btn-primary` にし、押せない「はじめる」を淡い枠の透けたボタンにした。題と行間・余白を見本に合わせた。評価 3 の design (#100)
+- 2026-12-01: ⚙ を端末の記号の字から線の絵 (svg、太さ 1.5) にした。印は「部品」の印にそろえる。評価 3 の design (#101)

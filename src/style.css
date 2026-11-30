@@ -499,11 +499,14 @@ main {
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
   font-size: 1.25rem;
 }
-.sky-header .settings::before {
-  content: "⚙";
+[data-sky="day"] .sky-header .settings {
+  color: var(--day-accent);
 }
 .sheet {
   position: fixed;
