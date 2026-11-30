@@ -30,6 +30,8 @@ const STEP_MS = 16;
 export const HELLO_MS = 2 * 60_000;
 /** 空を読み直す間隔 (ms)。 */
 export const SKY_MS = 60_000;
+/** 最初の hello が断られたとき、自分でもう一度試すまでの時間 (ms)。 */
+export const RETRY_MS = 60_000;
 /** 空の色 (theme-color)。src/style.css の .sky と同じ。 */
 export const SKY_COLOR = { night: "#0b1026", day: "#6fa8dc" } as const;
 /** 最初の hello が失敗して、理由がわからないときに出す文。 */
@@ -177,15 +179,25 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
       setView({ x: mod(from.x + dx * t, WORLD.w), y: mod(from.y + dy * t, WORLD.h) });
     }, STEP_MS);
   };
+  /** 最初の hello。通れば知らせを消す。403 (規約) なら同意の画面へ戻し、ほかの失敗は理由を出す。 */
+  const firstHello = () => {
+    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(
+      (m) => {
+        setMe(m);
+        setHelloError(null);
+      },
+      (e: unknown) => {
+        if (termsChanged(e)) {
+          termsRef.current?.();
+          return;
+        }
+        console.error("空に入れなかった");
+        setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
+      },
+    );
+  };
   useEffect(() => {
-    stars.hello(starKey(), myRegion(), TERMS_VERSION).then(setMe, (e: unknown) => {
-      if (termsChanged(e)) {
-        termsRef.current?.();
-        return;
-      }
-      console.error("空に入れなかった");
-      setHelloError(e instanceof ApiError ? e.message : HELLO_FAILED);
-    });
+    firstHello();
     stars.sky().then(setSky, () => {
       console.error("空を読めなかった");
       setFailed(true);
@@ -220,6 +232,14 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     setFailed(false);
     setTries((n) => n + 1);
   };
+  // 最初の hello が断られているあいだ (403 の規約は同意の画面に戻るのでここに来ない)、1 分ごとに自分でもう一度。
+  // timer から直接 hello する (画面の描き直しを待たない)。通れば helloError が null になって止まる。1 分に 1 回まで。
+  const failing = helloError !== null;
+  useEffect(() => {
+    if (!failing) return;
+    const t = setInterval(firstHello, RETRY_MS);
+    return () => clearInterval(t);
+  }, [failing]);
   const [settings, setSettings] = useState(false);
   /** 地方を変えた hello の連番。続けて変えたとき、最後の呼び出しの答えだけを使う。 */
   const regionSeq = useRef(0);
