@@ -106,6 +106,32 @@ describe("星 (stars)", () => {
     expect(JSON.stringify(sky)).not.toContain("owner-hash-abc");
   });
 
+  test("sky は書かずに、期限の切れた星と一言を外す。掃除は次の hello でする", async () => {
+    const { d1, s } = await setup();
+    await s.hello("worded", "star-w", "近畿", NOW);
+    await s.setWord("worded", "こんばんは", NOW - 181 * 60_000);
+    // 11 分前から見ていない星 (hello は掃除するので、表に直接入れる)
+    d1.db
+      .prepare("INSERT INTO stars VALUES (?, ?, ?, NULL, NULL, ?, ?)")
+      .run("star-old", "old", "関東", NOW - 11 * 60_000, NOW - 11 * 60_000);
+    const rows = () => d1.rows("SELECT id, word FROM stars ORDER BY id").map((r) => ({ ...r }));
+    const before = rows();
+    expect(before).toEqual([
+      { id: "star-old", word: null },
+      { id: "star-w", word: "こんばんは" },
+    ]);
+    expect(await s.sky(NOW)).toEqual({
+      count: 1,
+      stars: [{ id: "star-w", region: "近畿", word: null, arrivedAt: NOW }],
+    });
+    expect(rows()).toEqual(before);
+    await s.hello("new", "star-new", "東北", NOW);
+    expect(rows()).toEqual([
+      { id: "star-new", word: null },
+      { id: "star-w", word: null },
+    ]);
+  });
+
   test("countActions は since ちょうどの記録を数え、1 ms 前は数えない", async () => {
     const { s } = await setup();
     await s.recordAction("h1", "word", NOW - 1);

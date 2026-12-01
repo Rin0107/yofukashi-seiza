@@ -2,7 +2,8 @@
 // 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
 // 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
 // 星 (stars) はログインなし。利用者をまたいで読むのは sky だけで、owner は返さない (持ち主の許可 2026-11-28)。
-//   ほかに星の表全体にかかるのは、行を返さない数だけの集計 (hello・countActions(null, …)) と、期限切れの掃除 (sky・recordAction) だけ。
+//   ほかに星の表全体にかかるのは、行を返さない数だけの集計 (hello・countActions(null, …)) と、期限切れの掃除 (hello・recordAction) だけ。
+//   sky は 15 秒ごとに呼ばれるので書かない (期限は WHERE で外し、掃除は hello に移した。持ち主の指定 2026-12-01)。
 
 export interface DbEnv {
   DB: D1Database;
@@ -158,6 +159,13 @@ export class Store {
     now: number,
   ): Promise<{ id: string; arrivedAt: number; isNew: boolean } | null> {
     const alive = now - SKY.starTtlMs;
+    // 期限の切れた星と一言を消す (sky ではなくここで。灯すのは 1 人 2 分に 1 回なので読み直しより少ない)
+    await this.#db.batch([
+      this.#db.prepare("DELETE FROM stars WHERE seen_at <= ?").bind(alive),
+      this.#db
+        .prepare("UPDATE stars SET word = NULL, word_at = NULL WHERE word_at <= ?")
+        .bind(now - SKY.wordTtlMs),
+    ]);
     const row = await this.#db
       .prepare("SELECT id, arrived_at, seen_at FROM stars WHERE owner = ?")
       .bind(owner)
@@ -198,20 +206,20 @@ export class Store {
     return r.meta.changes === 1;
   }
 
-  /** 空。期限の切れた星と一言を先に消す。owner は返さない。 */
+  /** 空。読むだけ (書かない)。期限の切れた星と一言は WHERE と CASE で外す。owner は返さない。 */
   async sky(now: number): Promise<{ count: number; stars: SkyStar[] }> {
-    await this.#db.batch([
-      this.#db.prepare("DELETE FROM stars WHERE seen_at <= ?").bind(now - SKY.starTtlMs),
-      this.#db
-        .prepare("UPDATE stars SET word = NULL, word_at = NULL WHERE word_at <= ?")
-        .bind(now - SKY.wordTtlMs),
-    ]);
-    const n = await this.#db.prepare("SELECT count(*) AS n FROM stars").first<{ n: number }>();
+    const alive = now - SKY.starTtlMs;
+    const wordAlive = now - SKY.wordTtlMs;
+    const n = await this.#db
+      .prepare("SELECT count(*) AS n FROM stars WHERE seen_at > ?")
+      .bind(alive)
+      .first<{ n: number }>();
     const { results } = await this.#db
       .prepare(
-        "SELECT id, region, word, arrived_at FROM stars ORDER BY (word IS NULL), arrived_at DESC LIMIT ?",
+        "SELECT id, region, CASE WHEN word_at > ? THEN word END AS word, arrived_at FROM stars WHERE seen_at > ? " +
+          "ORDER BY (word IS NULL OR word_at <= ?), arrived_at DESC LIMIT ?",
       )
-      .bind(SKY.skyMax)
+      .bind(wordAlive, alive, wordAlive, SKY.skyMax)
       .all<{ id: string; region: string; word: string | null; arrived_at: number }>();
     return {
       count: (n as { n: number }).n,
