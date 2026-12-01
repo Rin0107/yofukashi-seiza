@@ -29,7 +29,9 @@ const STEP_MS = 16;
 /** 星を灯し直す間隔 (ms)。星は 10 分見ていなければ消えるので、その間に何度か。 */
 export const HELLO_MS = 2 * 60_000;
 /** 空を読み直す間隔 (ms)。 */
-export const SKY_MS = 60_000;
+export const SKY_MS = 15_000;
+/** 開いているあいだに来た星を「新しい」とする時間 (ms)。 */
+export const NEW_MS = 60_000;
 /** 最初の hello が断られたとき、自分でもう一度試すまでの時間 (ms)。 */
 export const RETRY_MS = 60_000;
 /** 時計と昼夜を進める間隔 (ms)。時計は分までなので 10 秒ごとで足りる。 */
@@ -83,7 +85,9 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const [sky, setSky] = useState<Sky | null>(null);
   /** 前に読んだ空にいた星。null ならまだ一度も読んでいない。 */
   const seen = useRef<Set<string> | null>(null);
-  /** 前に読んだ空にいなかった (開いているあいだに来た) 星。現れる動きを付ける。 */
+  /** 開いているあいだに来た星と、初めて見えた時刻。 */
+  const firstSeen = useRef(new Map<string, number>());
+  /** 開いているあいだに来て NEW_MS 以内の星。現れる動きを付ける (読み直しが速くても 1 回だけ動く)。 */
   const [fresh, setFresh] = useState<string[]>([]);
   /** 最初の hello が失敗した理由。null なら失敗していない。 */
   const [helloError, setHelloError] = useState<string | null>(null);
@@ -236,7 +240,13 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const applySky = (s: Sky) => {
     const ids = s.stars.map((x) => x.id);
     const before = seen.current;
-    setFresh(before === null ? [] : ids.filter((id) => !before.has(id) && id !== meId.current));
+    const t = Date.now();
+    const first = firstSeen.current;
+    for (const id of first.keys()) if (!ids.includes(id)) first.delete(id);
+    if (before !== null) {
+      for (const id of ids) if (!before.has(id) && id !== meId.current && !first.has(id)) first.set(id, t);
+    }
+    setFresh(ids.filter((id) => t - (first.get(id) ?? -Infinity) < NEW_MS));
     seen.current = new Set(ids);
     setSky(s);
   };
@@ -250,7 +260,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const ready = me !== null;
   /** この画面の main。文書から外れた (片付けられなかった) 画面は、戻ってきても灯さない。 */
   const mainRef = useRef<HTMLElement>(null);
-  // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (1 分おき)。失敗しても前の空のまま。
+  // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (15 秒おき)。失敗しても前の空のまま。
   // 画面が隠れているあいだは呼ばない (起きていない人を数えない)。戻ったらすぐ 1 回ずつ。
   // 後片付けで必ず止める (StrictMode で 2 回走っても interval は 1 つずつ)。
   useEffect(() => {

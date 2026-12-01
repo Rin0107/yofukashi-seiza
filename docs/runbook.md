@@ -8,7 +8,7 @@
 - 鍵はこのマシンにも repo にも置かない。D1 の database_id と ORIGIN は秘密ではない (wk が本番の wrangler.jsonc に書く)
 
 ## 星を灯し続ける
-- 星は 10 分見ていなければ消える。空の画面を開いているあいだは、星は 2 分おきに灯し直す (`POST /api/hello`、`HELLO_MS`)。空は 1 分おきに読み直す (`GET /api/sky`、`SKY_MS`)
+- 星は 10 分見ていなければ消える。空の画面を開いているあいだは、星は 2 分おきに灯し直す (`POST /api/hello`、`HELLO_MS`)。空は 15 秒おきに読み直す (`GET /api/sky`、`SKY_MS`)。期限切れの星と一言の掃除は灯すとき (`hello`) にして、読み直しは数えて読むだけ
 - interval は最初の hello が通ってから始め、画面を閉じるとき (useEffect の後片付け) に必ず止める。StrictMode で 2 回走っても 1 つずつ
 
 ## 失敗の種類と扱い
