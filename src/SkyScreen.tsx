@@ -32,6 +32,8 @@ export const HELLO_MS = 2 * 60_000;
 export const SKY_MS = 60_000;
 /** 最初の hello が断られたとき、自分でもう一度試すまでの時間 (ms)。 */
 export const RETRY_MS = 60_000;
+/** 時計と昼夜を進める間隔 (ms)。時計は分までなので 10 秒ごとで足りる。 */
+export const CLOCK_MS = 10_000;
 /** 空の色 (theme-color)。src/style.css の .sky と同じ。 */
 export const SKY_COLOR = { night: "#0b1026", day: "#6fa8dc" } as const;
 /** 最初の hello が失敗して、理由がわからないときに出す文。 */
@@ -123,9 +125,23 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   /** 自分で置いた・消した一言 (undefined なら空の答えのまま)。次に空を読むまでの間も画面に出す。 */
   const [myWord, setMyWord] = useState<string | null | undefined>(undefined);
   const [mine, setMine] = useState(() => myRegion());
-  const [now] = useState(() => Date.now());
+  /** 開いた時刻 (端末の中だけの星が来た時刻)。 */
+  const [openedAt] = useState(() => Date.now());
+  /** いまの時刻。時計・昼夜・星の大きさに使い、開いているあいだ進める。 */
+  const [now, setNow] = useState(openedAt);
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "hidden") setNow(Date.now());
+    };
+    const t = setInterval(tick, CLOCK_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
   /** 自分の星: hello が通ればサーバーの星、まだ (または断られた) なら端末の中だけの星。開いた瞬間から真ん中に灯す。 */
-  const self: Me = me ?? { id: LOCAL_ME, arrivedAt: now, region: mine };
+  const self: Me = me ?? { id: LOCAL_ME, arrivedAt: openedAt, region: mine };
   const shown = shownStars(self, sky ?? { count: 0, stars: [] }, hiddenIds).map((s) =>
     s.id === self.id && myWord !== undefined ? { ...s, word: myWord } : s,
   );
@@ -327,8 +343,8 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
   const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
   const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === self.id);
-  // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。描くたびに空の色を合わせる
-  const phase = skyPhase(new Date(), mine);
+  // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。時計と同じ時刻で決め、描くたびに空の色を合わせる
+  const phase = skyPhase(new Date(now), mine);
   const day = phase === "day";
   useEffect(() => {
     document.documentElement.dataset.sky = phase;

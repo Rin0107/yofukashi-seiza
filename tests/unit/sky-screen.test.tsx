@@ -143,3 +143,16 @@ test("戻っている途中に空を押すと、戻るのをやめて指に従�
   await advance(1000);
   expect(view(el)).toEqual([600, y]);
 });
+
+test("開いたままでも時計は進む (10 秒ごと)", async () => {
+  setup();
+  const el = await render();
+  const clock = () => el.querySelector("time.clock")?.getAttribute("datetime");
+  const first = clock();
+  await advance(3 * 60_000);
+  const later = clock();
+  expect(later).not.toBe(first);
+  expect(new Date(later as string).getTime() - new Date(first as string).getTime()).toBeGreaterThanOrEqual(
+    2 * 60_000,
+  );
+});
