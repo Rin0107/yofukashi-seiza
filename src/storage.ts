@@ -23,6 +23,17 @@ export function save<T>(key: string, value: T): void {
   }
 }
 
+/** このアプリのキーのうち、keep にないもの (雛形の頃のキーなど) を消す。ほかのアプリのキーには触れない。 */
+export function forgetOthers(keep: readonly string[]): void {
+  try {
+    for (const k of Object.keys(localStorage)) {
+      if (k.startsWith(PREFIX) && !keep.includes(k.slice(PREFIX.length))) localStorage.removeItem(k);
+    }
+  } catch {
+    // localStorage が使えない端末: 消せなくても動き続ける
+  }
+}
+
 /** このアプリが保存したものを全部消す (「データを消す」ボタン用)。 */
 export function clearAll(): void {
   for (const k of Object.keys(localStorage)) {

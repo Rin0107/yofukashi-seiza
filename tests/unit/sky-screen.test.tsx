@@ -27,10 +27,11 @@ test("sky が失敗すると、人数を出さずに「空を読めなかった�
   const header = el.querySelector("header") as HTMLElement;
   expect(header.textContent).not.toContain("人起きてる");
   expect(header.querySelector('[role="alert"]')?.textContent).toContain("空を読めなかった");
-  expect(el.querySelectorAll("[data-star]").length).toBe(0);
+  expect(el.querySelectorAll("[data-star]").length).toBe(1);
+  expect(star(el, "me")).not.toBeNull();
   w.routes.sky = sky;
   await click(button(el, "もう一度読む"));
-  expect(header.textContent).toContain("今 214 人起きてる");
+  expect(header.textContent).toContain("214 人が起きています");
   expect(header.querySelector('[role="alert"]')).toBeNull();
   expect(star(el, "me")).not.toBeNull();
 });
@@ -64,7 +65,7 @@ test("2 回目からの hello が失敗しても、空はそのまま", async ()
   w.routes.hello = () => [500, { error: "だめ" }];
   await advance(HELLO_MS);
   expect(el.querySelector('[role="alert"]')).toBeNull();
-  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("214 人が起きています");
   expect(star(el, "me")).not.toBeNull();
 });
 
@@ -78,7 +79,7 @@ test("最初の sky が失敗しても、1 分後に読めたら空が出る", a
   w.routes.sky = sky;
   await advance(SKY_MS);
   expect(el.querySelector('[role="alert"]')).toBeNull();
-  expect(el.querySelector("header")?.textContent).toContain("今 214 人起きてる");
+  expect(el.querySelector("header")?.textContent).toContain("214 人が起きています");
 });
 
 test("閉じたら hello も sky も呼ばない (後片付けで interval を止める)", async () => {
@@ -102,7 +103,11 @@ test("読めるまでは「空を読んでいます…」で、人数は出さ�
     url.endsWith("/sky") ? new Promise<Response>(() => undefined) : fetch(url, init),
   );
   const el = await render();
-  expect(el.querySelector("header")?.textContent).toBe("空を読んでいます…");
+  const header = el.querySelector("header") as HTMLElement;
+  // 日時 (.clock) は読み込み中も出す (#90)。人数は出さない
+  expect(header.querySelector("p")?.textContent).toBe("空を読んでいます…");
+  expect(header.querySelector(".count")).toBeNull();
+  expect(header.querySelector("time.clock")).not.toBeNull();
 });
 
 const view = (el: Element) => {

@@ -1,4 +1,4 @@
-// 吹き出し: 選んだ星の「誰 (わたし / 地方 · 何分前 · ⋯)」と一言。一言がなければ「こんばんは」。
+// 吹き出し: 選んだ星の「誰 (わたし / 地方 · 何分前 · ⋯)」と一言。一言がなければ夜は「こんばんは」、昼は「こんにちは」。
 // ⋯ を押すと、⋯ のすぐ下に小さなメニュー (「非表示」だけ)。もう一度 ⋯ か、メニューの外を押すと閉じる。
 // 置き場所は星のすぐ上。画面の端では、はみ出さないように内側へ寄せる (keepInside)。
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -30,9 +30,11 @@ export interface BubbleProps {
   y: number;
   /** メニューの「非表示」。 */
   onHide?: () => void;
+  /** 昼の空なら true (一言がないときのあいさつが「こんにちは」になる)。 */
+  day?: boolean;
 }
 
-export function Bubble({ self, region, arrivedAt, now, word, x, y, onHide }: BubbleProps) {
+export function Bubble({ self, region, arrivedAt, now, word, x, y, onHide, day }: BubbleProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -83,7 +85,9 @@ export function Bubble({ self, region, arrivedAt, now, word, x, y, onHide }: Bub
           </button>
         </div>
       )}
-      <p className={word === null ? "bubble-word hello" : "bubble-word"}>{word ?? "こんばんは"}</p>
+      <p className={word === null ? "bubble-word hello" : "bubble-word"}>
+        {word ?? (day ? "こんにちは" : "こんばんは")}
+      </p>
     </div>
   );
 }
