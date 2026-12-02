@@ -3,6 +3,9 @@
 import { useEffect, useRef } from "react";
 import { useEscape } from "./useEscape";
 
+/** 運営者の X (問い合わせ先)。 */
+const OPERATOR_URL = "https://x.com/rin_giraffe107";
+
 const TITLES = { terms: "利用規約", privacy: "プライバシーポリシー" } as const;
 
 function Terms() {
@@ -27,6 +30,14 @@ function Terms() {
       </p>
       <h3>使える年齢</h3>
       <p>18 歳以上の人だけが使えます。</p>
+      <h3>運営者</h3>
+      <p>
+        個人が運営しています (X:{" "}
+        <a href={OPERATOR_URL} target="_blank" rel="noopener noreferrer">
+          @rin_giraffe107
+        </a>
+        )。アプリは AI の工場が作っています。
+      </p>
       <h3>規約を変えるとき</h3>
       <p>規約やプライバシーポリシーを変えるときは、画面でお知らせし、もう一度同意をもらいます。</p>
     </>
@@ -46,6 +57,7 @@ function Privacy() {
         <li>選んだ地方 (星を灯すときに送ります)</li>
         <li>一言 (25 字まで)</li>
         <li>来た時刻</li>
+        <li>夜ごとの数 (いちばん多かった同時の人数と、来た星の数。誰かは分かりません)</li>
       </ul>
       <h3>集めないもの</h3>
       <p>名前・メールアドレス・電話番号・IP アドレス・位置・端末の情報は集めません。</p>
@@ -59,6 +71,7 @@ function Privacy() {
         <li>星は、10 分開いていなければ消えます。</li>
         <li>一言は 3 時間で消えます。</li>
         <li>回数の記録は 1 時間で消えます。</li>
+        <li>夜ごとの数は残します (個人は分かりません)。</li>
       </ul>
       <h3>第三者</h3>
       <p>集めたものは第三者に渡しません。</p>
@@ -68,7 +81,13 @@ function Privacy() {
         (星が消えると一緒に消えます)。
       </p>
       <h3>問い合わせ</h3>
-      <p>アプリの中の問い合わせフォームで受け付けます (準備ができるまでは公開しません)。</p>
+      <p>
+        X の{" "}
+        <a href={OPERATOR_URL} target="_blank" rel="noopener noreferrer">
+          @rin_giraffe107
+        </a>{" "}
+        へ。
+      </p>
     </>
   );
 }
