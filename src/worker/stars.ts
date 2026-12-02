@@ -3,6 +3,7 @@ import { z } from "zod";
 import { findPersonalInfo } from "../pii";
 import { isRegion } from "../regions";
 import { TERMS_VERSION } from "../terms";
+import { isAbusive, needsCare } from "../words";
 import { json, readJson } from "./api";
 import type { Store } from "./db";
 import { randomId } from "./ids";
@@ -11,6 +12,10 @@ const Key = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const Hello = z.object({ key: Key, region: z.string().refine(isRegion), terms: z.number().int() });
 const Word = z.object({ key: Key, word: z.string().max(200), terms: z.number().int() });
 const Clear = z.object({ key: Key });
+
+/** 空の答えを使い回す時間 (同じ Worker の中だけ)。人が増えても D1 を読む回数を抑える。 */
+export const SKY_REUSE_MS = 5_000;
+const skyMemo = new WeakMap<Store, { at: number; body: unknown }>();
 
 /** 空の答えの形。星は 4 つの欄だけ (owner などを足してしまう変更を防ぐ)。 */
 const SkyAnswer = z
@@ -56,11 +61,17 @@ async function hello(req: Request, store: Store, now: number): Promise<Response>
   await store.recordAction(owner, "hello", now);
   const star = await store.hello(owner, randomId(16), p.data.region, now);
   if (star === null) return reply({ error: "空がいっぱい" }, 503);
+  // 新しい星と一言の変化はすぐ見せる (灯し直しだけなら使い回す)
+  if (star.isNew) skyMemo.delete(store);
   return reply({ id: star.id, arrivedAt: star.arrivedAt, region: p.data.region });
 }
 
 async function sky(store: Store, now: number): Promise<Response> {
-  return reply(SkyAnswer.parse(await store.sky(now)));
+  const m = skyMemo.get(store);
+  if (m !== undefined && now >= m.at && now - m.at < SKY_REUSE_MS) return reply(m.body);
+  const body = SkyAnswer.parse(await store.sky(now));
+  skyMemo.set(store, { at: now, body });
+  return reply(body);
 }
 
 async function putWord(req: Request, store: Store, now: number): Promise<Response> {
@@ -72,6 +83,8 @@ async function putWord(req: Request, store: Store, now: number): Promise<Respons
   if (CONTROL.test(w)) return reply({ error: "改行は使えません" }, 400);
   const kind = findPersonalInfo(w);
   if (kind) return reply({ error: `個人が分かることは書けません (${kind})` }, 400);
+  if (needsCare(w)) return reply({ error: "その言葉は空には置きません" }, 400);
+  if (isAbusive(w)) return reply({ error: "その言葉は置けません" }, 400);
   const owner = await ownerOf(p.data.key);
   if (
     (await store.countActions(owner, "word", now - HOUR_MS)) >= WORD_PER_HOUR ||
@@ -80,6 +93,7 @@ async function putWord(req: Request, store: Store, now: number): Promise<Respons
     return reply({ error: "少し待ってください" }, 429);
   await store.recordAction(owner, "word", now);
   if (!(await store.setWord(owner, w, now))) return reply({ error: "星がない" }, 404);
+  skyMemo.delete(store);
   return reply({ ok: true });
 }
 
@@ -87,6 +101,7 @@ async function clearWord(req: Request, store: Store): Promise<Response> {
   const p = Clear.safeParse(await readJson(req));
   if (!p.success) return reply({ error: "形が違う" }, 400);
   if (!(await store.clearWord(await ownerOf(p.data.key)))) return reply({ error: "星がない" }, 404);
+  skyMemo.delete(store);
   return reply({ ok: true });
 }
 

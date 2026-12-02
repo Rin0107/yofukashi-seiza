@@ -10,6 +10,7 @@ import { brightness, nearest, place, starSize, thin, WORLD, wrapDelta, type Pt }
 import { skyPhase } from "./sun";
 import { TERMS_VERSION } from "./terms";
 import { WordForm } from "./WordForm";
+import { CareSheet } from "./CareSheet";
 
 /** hello の答えが来るまでの、端末の中だけの自分の星の id。 */
 export const LOCAL_ME = "local";
@@ -30,6 +31,8 @@ const STEP_MS = 16;
 export const HELLO_MS = 2 * 60_000;
 /** 空を読み直す間隔 (ms)。 */
 export const SKY_MS = 15_000;
+/** 読み直しの間隔。人が多い夜は間をあける (無料の枠を守る。一人ひとりの見え方はほぼ変わらない)。 */
+export const skyEvery = (count: number) => (count < 30 ? SKY_MS : count < 100 ? 30_000 : 60_000);
 /** 開いているあいだに来た星を「新しい」とする時間 (ms)。 */
 export const NEW_MS = 60_000;
 /** 最初の hello が断られたとき、自分でもう一度試すまでの時間 (ms)。 */
@@ -101,6 +104,8 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const [hiddenIds, setHiddenIds] = useState<string[]>(() => hidden());
   /** いま「元に戻す」を出している星。 */
   const [undoable, setUndoable] = useState<string | null>(null);
+  /** 相談の窓口のシートを出しているか。 */
+  const [care, setCare] = useState(false);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopToast = () => {
     if (toastTimer.current !== null) clearTimeout(toastTimer.current);
@@ -258,9 +263,14 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     });
   }, [tries]);
   const ready = me !== null;
+  /** 前に読んだ空の人数 (読み直しの間隔を決める)。 */
+  const countRef = useRef(0);
+  useEffect(() => {
+    countRef.current = sky?.count ?? 0;
+  }, [sky]);
   /** この画面の main。文書から外れた (片付けられなかった) 画面は、戻ってきても灯さない。 */
   const mainRef = useRef<HTMLElement>(null);
-  // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (15 秒おき)。失敗しても前の空のまま。
+  // 開いているあいだ: 星を灯し直し (2 分おき)、空を読み直す (人数で 15〜60 秒おき。skyEvery)。失敗しても前の空のまま。
   // 画面が隠れているあいだは呼ばない (起きていない人を数えない)。戻ったらすぐ 1 回ずつ。
   // 後片付けで必ず止める (StrictMode で 2 回走っても interval は 1 つずつ)。
   useEffect(() => {
@@ -283,10 +293,15 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
       if (document.visibilityState === "hidden") return;
       relight();
     }, HELLO_MS);
-    const sky = setInterval(() => {
-      if (document.visibilityState === "hidden") return;
-      reread();
-    }, SKY_MS);
+    // 間隔は前に読んだ人数で決める (setTimeout をつなぐ)
+    let sky: ReturnType<typeof setTimeout>;
+    const next = () => {
+      sky = setTimeout(() => {
+        if (document.visibilityState !== "hidden") reread();
+        next();
+      }, skyEvery(countRef.current));
+    };
+    next();
     const onVisible = () => {
       if (document.visibilityState !== "visible" || !mainRef.current?.isConnected) return;
       relight();
@@ -295,7 +310,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       clearInterval(hello);
-      clearInterval(sky);
+      clearTimeout(sky);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [ready]);
@@ -476,11 +491,19 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
         <button type="button" className="home" aria-label="自分の星へ戻る" onClick={goHome}>
           ◎
         </button>
-        <WordForm word={selfWord} onWord={onWord} />
+        <WordForm word={selfWord} onWord={onWord} onCare={() => setCare(true)} />
       </div>
       {settings && (
-        <Settings region={mine} onRegion={changeRegion} onShowAll={showAll} onClose={closeSettings} />
+        <Settings
+          region={mine}
+          onRegion={changeRegion}
+          onShowAll={showAll}
+          onClose={closeSettings}
+          count={sky?.count ?? null}
+          day={day}
+        />
       )}
+      {care && <CareSheet onClose={() => setCare(false)} />}
     </main>
   );
 }

@@ -9,6 +9,9 @@ export interface DbEnv {
   DB: D1Database;
 }
 
+/** 夜の名前。12 時間前の日本の日付 (12/14 の夜は 0 時を過ぎても "2026-12-14")。 */
+export const nightOf = (now: number) => new Date(now + (9 - 12) * 3_600_000).toISOString().slice(0, 10);
+
 /** 星の期限と上限。星は 10 分見ていなければ消え、一言は 3 時間で消える。 */
 export const SKY = { starTtlMs: 10 * 60_000, wordTtlMs: 180 * 60_000, skyMax: 150, starsMax: 5000 } as const;
 
@@ -175,6 +178,7 @@ export class Store {
         .prepare("UPDATE stars SET region = ?, seen_at = ? WHERE owner = ?")
         .bind(region, now, owner)
         .run();
+      await this.#countNight(now, 0);
       return { id: row.id, arrivedAt: row.arrived_at, isNew: false };
     }
     if (row !== null) await this.#db.prepare("DELETE FROM stars WHERE owner = ?").bind(owner).run();
@@ -186,7 +190,28 @@ export class Store {
       .bind(id, owner, region, now, now, alive, SKY.starsMax)
       .run();
     if (r.meta.changes !== 1) return null;
+    await this.#countNight(now, 1);
     return { id, arrivedAt: now, isNew: true };
+  }
+
+  /** 夜ごとの数 (いちばん多かった同時の人数と、来た星の数) だけを残す。誰かは残さない。 */
+  async #countNight(now: number, arrived: number) {
+    await this.#db
+      .prepare(
+        "INSERT INTO nights (night, peak, arrivals) VALUES (?, (SELECT count(*) FROM stars WHERE seen_at > ?), ?) " +
+          "ON CONFLICT(night) DO UPDATE SET peak = max(peak, excluded.peak), arrivals = arrivals + excluded.arrivals",
+      )
+      .bind(nightOf(now), now - SKY.starTtlMs, arrived)
+      .run();
+  }
+
+  /** 夜ごとの数 (新しい夜から)。 */
+  async nights(limit: number): Promise<{ night: string; peak: number; arrivals: number }[]> {
+    const { results } = await this.#db
+      .prepare("SELECT night, peak, arrivals FROM nights ORDER BY night DESC LIMIT ?")
+      .bind(limit)
+      .all<{ night: string; peak: number; arrivals: number }>();
+    return results;
   }
 
   /** 生きている自分の星の一言を入れ替える。星がなければ false。 */

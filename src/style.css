@@ -642,3 +642,12 @@ main {
 [data-sky="day"] .clock {
   color: var(--day-muted);
 }
+/* ボタンの形のリンク (シェア・相談の窓口)。下線を消し、字を真ん中に */
+a.btn-primary,
+a.btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
