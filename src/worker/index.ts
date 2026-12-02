@@ -14,12 +14,20 @@ export interface Env extends DbEnv {
   ORIGIN: string;
 }
 
+/** env ごとに Store を 1 つ (同じ Worker の中で空の答えを使い回すため。src/worker/stars.ts の SKY_REUSE_MS)。 */
+const stores = new WeakMap<Env, Store>();
+function storeOf(env: Env): Store {
+  let s = stores.get(env);
+  if (s === undefined) stores.set(env, (s = new Store(env)));
+  return s;
+}
+
 export async function route(req: Request, env: Env, now: number): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.slice("/api/".length);
   if (req.method !== "GET" && req.headers.get("Origin") !== env.ORIGIN)
     return json({ error: "origin が違う" }, 403);
-  const store = new Store(env);
+  const store = storeOf(env);
   const s = await handleStars(req, path, store, now);
   if (s) return s;
   return json({ error: "見つからない" }, 404);

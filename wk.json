@@ -1,7 +1,11 @@
 {
   "stack": "web-db",
   "idea": "00504-yofukashi-seiza",
-  "egress_allow": [],
+  "egress_allow": [
+    "yofukashi-seiza.wakuwaku-factory.workers.dev",
+    "x.com",
+    "www.mhlw.go.jp"
+  ],
   "deny_packages": [
     "@supabase/supabase-js",
     "firebase",

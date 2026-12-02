@@ -5,6 +5,7 @@ import { ApiError, stars } from "./client";
 import { starKey } from "./device";
 import { findPersonalInfo } from "./pii";
 import { TERMS_VERSION } from "./terms";
+import { isAbusive, needsCare } from "./words";
 
 /** 一言の字数の上限 (サーバーと同じ)。 */
 export const WORD_MAX = 25;
@@ -18,9 +19,11 @@ export interface WordFormProps {
   word: string | null;
   /** 置いた・消したあとの自分の一言。 */
   onWord: (word: string | null) => void;
+  /** つらさを打ち明ける一言を置こうとしたとき (空には置かず、相談の窓口を出す)。 */
+  onCare?: () => void;
 }
 
-export function WordForm({ word, onWord }: WordFormProps) {
+export function WordForm({ word, onWord, onCare }: WordFormProps) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,6 +34,15 @@ export function WordForm({ word, onWord }: WordFormProps) {
     const kind = findPersonalInfo(w);
     if (kind !== null) {
       setError(`個人が分かることは書けません (${kind})`);
+      return;
+    }
+    if (needsCare(w)) {
+      setError(null);
+      onCare?.();
+      return;
+    }
+    if (isAbusive(w)) {
+      setError("その言葉は置けません");
       return;
     }
     setBusy(true);
