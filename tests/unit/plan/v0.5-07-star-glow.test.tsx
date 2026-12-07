@@ -33,14 +33,13 @@ test("AC-3: 一言のある星の輪は、星から少し離れた細い金色�
   expect(prop(rule(".star[data-word]"), "box-shadow")).toBeNull();
 });
 
-test("AC-4: 星は今までどおり、明るさの段 (opacity) と大きさ (--size) を持ち、一言のある星に data-word", async () => {
+test("AC-4: 星は今までどおり、明るさの段 (data-tier) と大きさ (--size) を持ち、一言のある星に data-word", async () => {
   setup();
   const el = await render();
   const kinki = star(el, "s-kinki") as HTMLElement;
   expect(kinki.hasAttribute("data-word")).toBe(true);
   expect(kinki.style.getPropertyValue("--size")).not.toBe("");
-  // 関東から見て、東北はとなり (0.7)・どこかは遠い (0.45)
-  expect(Number(star(el, "s-doko")?.style.opacity)).toBeLessThan(
-    Number(star(el, "s-touhoku")?.style.opacity),
-  );
+  // 関東から見て、東北はとなり (2)・どこかは遠い (3)
+  expect(star(el, "s-doko")?.getAttribute("data-tier")).toBe("3");
+  expect(star(el, "s-touhoku")?.getAttribute("data-tier")).toBe("2");
 });

@@ -19,6 +19,16 @@ export function wrapDelta(d: number, size: number): number {
   return ((((d + size / 2) % size) + size) % size) - size / 2;
 }
 
+/** 散らす範囲の半分の幅。n はほかの星の数。人が少ない夜は自分のまわりに寄せ、多い夜は空いっぱい。 */
+export function spread(n: number): number {
+  return Math.min(600, Math.max(260, Math.round(75 * Math.sqrt(n))));
+}
+
+/** 端がつながる空に戻す。 */
+function mod(v: number, size: number): number {
+  return ((v % size) + size) % size;
+}
+
 /** FNV-1a */
 function hash(s: string): number {
   let h = 2166136261;
@@ -51,13 +61,17 @@ export function place(ids: string[], selfId: string): Record<string, Pt> {
   const placed: Pt[] = [];
   if (ids.includes(selfId)) out[selfId] = { ...CENTER };
   const others = ids.filter((id) => id !== selfId).sort();
+  const R = spread(others.length);
   for (const id of others) {
     const r = rng(hash(id));
     let best: Pt | null = null;
     let bestGap = -1;
     let chosen: Pt | null = null;
     for (let i = 0; i < TRIES; i++) {
-      const c = { x: r() * WORLD.w, y: r() * WORLD.h };
+      const c = {
+        x: mod(CENTER.x + (r() * 2 - 1) * R, WORLD.w),
+        y: mod(CENTER.y + (r() * 2 - 1) * R, WORLD.h),
+      };
       const gap = placed.reduce((m, q) => Math.min(m, dist(c, q)), Infinity);
       if (dist(c, CENTER) >= SELF_GAP && gap >= STAR_GAP) {
         chosen = c;
@@ -89,9 +103,9 @@ export function nearest(points: Record<string, Pt>, x: number, y: number): strin
   return best;
 }
 
-/** 大きさ: 来たばかり 1、3 時間で 0.4。 */
+/** 大きさ: 来たばかり 1、1 時間で 0.4。 */
 export function starSize(arrivedAt: number, now: number): number {
-  const t = Math.min(Math.max((now - arrivedAt) / (3 * 3_600_000), 0), 1);
+  const t = Math.min(Math.max((now - arrivedAt) / 3_600_000, 0), 1);
   return 1 - 0.6 * t;
 }
 

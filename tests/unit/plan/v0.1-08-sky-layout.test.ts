@@ -72,13 +72,13 @@ test("AC-5: nearest は見ている真ん中にいちばん近い星 (端をま�
   expect(nearest({}, 0, 0)).toBeNull();
 });
 
-test("AC-6: starSize は来たばかり 1、3 時間で 0.4、その間はだんだん小さく、それより前も 0.4", () => {
+test("AC-6: starSize は来たばかり 1、1 時間で 0.4、その間はだんだん小さく、それより前も 0.4", () => {
   const H = 3_600_000;
   expect(starSize(1000, 1000)).toBe(1);
-  expect(starSize(0, 3 * H)).toBeCloseTo(0.4);
+  expect(starSize(0, H)).toBeCloseTo(0.4);
   expect(starSize(0, 10 * H)).toBeCloseTo(0.4);
-  expect(starSize(0, 1.5 * H)).toBeCloseTo(0.7);
-  expect(starSize(0, H)).toBeGreaterThan(starSize(0, 2 * H));
+  expect(starSize(0, 0.5 * H)).toBeCloseTo(0.7);
+  expect(starSize(0, 0.25 * H)).toBeGreaterThan(starSize(0, 0.75 * H));
   expect(starSize(5000, 1000)).toBe(1);
 });
 
