@@ -43,7 +43,7 @@
 - 人数 (`.count`・`.count-label`) と日時 (`.clock`): 見出し (`.sky-header`) に大きな数字 (`.count`、24px・太字 700) と小さく淡いことば (`.count-label`、11px・`--muted`。夜は「人が起きています」、昼は「人がいます」。「今」は付けない)。続けて開いた時刻 (`time.clock`、11px・`--muted`、端末の時計で「11月27日 2:14」、datetime は `YYYY-MM-DDTHH:mm`)。日時は読み込み中・失敗のときも出す。昼はことばと日時を `--day-muted` に
 - 星 (`.star`、`button[data-star]`): 空の真ん中を基準に置く金色の丸 (`--gold`)。まわりに光のにじみ (`box-shadow: 0 0 calc(10px * var(--size)) calc(2px * var(--size)) var(--gold-glow)`)。名前は自分なら「わたしの星」、ほかは「<地方>の星」(選ばなければ「どこかの星」)
   - 大きさ: 幅と高さ `calc(14px * var(--size))`。`--size` は来た時間から決まる (`starSize`、来たばかりほど小さく、長く起きているほど大きい)
-  - 明るさの 3 段 (`data-tier`、`opacity`): 1 = 同じ地方 (1)、2 = となりの地方 (0.7)、3 = 遠い・どこか (0.45)。色だけでなく明るさで伝える
+  - 明るさの 3 段 (`data-tier`): 1 = 同じ地方、2 = となりの地方、3 = 遠い・どこか。明るさの 3 段: 1 は金色と光、2 は金色と小さな光 (`0 0 calc(6px * var(--size)) var(--gold-glow)`)、3 は --star-far (#9aa3c7) で光なし。opacity は使わない (金色が紺に混ざってくすむ)
   - 輪: 一言のある星 (`data-word`) だけ、星から少し離れた細い金色の円 (`::after`、`inset: -4px`・`1px solid var(--gold)`・opacity 0.5、指の邪魔をしない)
   - 自分の星 (`data-self`) は白く灯る (中の点 `::before` が `--self-star`、光は `0 0 12px 3px var(--self-glow)`。ボタン自体は透明で光なし)。初め空の真ん中 (空の座標 600, 600)
 - 一言を置く欄 (`.word-form`、`src/WordForm.tsx`、`form[aria-label="ひとことを置く"]`): 下の台 (`.dock`) の中で左右いっぱい (◎ はその上の右端)。丸い入力欄 (高さ 2.75rem、placeholder「ひとこと」)・字数「n/25」(打っているときだけ)・送る金色の丸い「↑」(44px、`aria-label="置く"`)。空白だけでは押せない。自分の一言があるときだけ、入力欄の上の行の右に「ひとことを消す」(`.word-tools` の中。小さな下線の文字のボタン、0.8rem、夜 `var(--muted)`・昼 `var(--day-muted)`、地と枠なし)。入力欄と「↑」はいつも同じ 1 行。個人が分かる文と、サーバーが断った文は上の行に `role="alert"` で出し、入力は残す。昼は文字と枠を #0b1026 に
