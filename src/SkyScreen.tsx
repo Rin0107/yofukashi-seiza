@@ -440,7 +440,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
       >
         {shown.map((s) => {
           const isSelf = s.id === self.id;
-          const t = tier(mine, asRegion(s.region));
+          const t = isSelf ? 1 : tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
           // opacity は使わない。昼の雲の白さは CSS の color-mix で、夜の星の明るさは data-tier の色と光で
           const style: Record<string, string | number> = {
