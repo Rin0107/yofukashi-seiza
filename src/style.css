@@ -10,6 +10,7 @@
   --on-gold: #121528;
   --self-star: #ffffff;
   --self-glow: rgba(255, 255, 255, 0.45);
+  --star-far: #9aa3c7;
   --glass: rgba(230, 232, 244, 0.12);
   --glass-line: rgba(230, 232, 244, 0.2);
   --field: #1a2040;
@@ -121,6 +122,14 @@ main {
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 calc(10px * var(--size)) calc(2px * var(--size)) var(--gold-glow);
+}
+/* 明るさの 3 段は opacity でなく色と光で (金色を紺に混ぜるとくすむ)。1 は .star のまま */
+.star[data-tier="2"] {
+  box-shadow: 0 0 calc(6px * var(--size)) var(--gold-glow);
+}
+.star[data-tier="3"] {
+  background: var(--star-far);
+  box-shadow: none;
 }
 /* 自分の星は開いたときにふわっと灯る。位置は button の transform なので、動きは中の点 (::before) に付ける */
 @keyframes light-up {
