@@ -442,13 +442,12 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
           const isSelf = s.id === self.id;
           const t = tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
-          // 昼の雲は opacity を使わない (重なっても色が変わらないよう、白さは CSS の color-mix で)
+          // opacity は使わない。昼の雲の白さは CSS の color-mix で、夜の星の明るさは data-tier の色と光で
           const style: Record<string, string | number> = {
             "--size": starSize(s.arrivedAt, now).toFixed(3),
             transform: at(p),
           };
           if (day) style["--white"] = String(brightness(t));
-          else style.opacity = brightness(t);
           return (
             <button
               key={s.id}
