@@ -103,9 +103,9 @@ export function nearest(points: Record<string, Pt>, x: number, y: number): strin
   return best;
 }
 
-/** 大きさ: 来たばかり 1、3 時間で 0.4。 */
+/** 大きさ: 来たばかり 1、1 時間で 0.4。 */
 export function starSize(arrivedAt: number, now: number): number {
-  const t = Math.min(Math.max((now - arrivedAt) / (3 * 3_600_000), 0), 1);
+  const t = Math.min(Math.max((now - arrivedAt) / 3_600_000, 0), 1);
   return 1 - 0.6 * t;
 }
 
