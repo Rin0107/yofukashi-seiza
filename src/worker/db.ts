@@ -1,6 +1,5 @@
 // D1 に触れてよいのはこのファイルだけ (scripts/db-guard.mjs が CI で止める)。守りの部分 (wakuwaku guard で書き換え禁止)。
-// 利用者のデータを読む・書く関数は全部 userId を受け取り、必ず `WHERE user_id = ?` を付ける (他人のデータを読めない・消せない)。
-// 利用者をまたいで引くのは、ログインの途中 (パスキーの ID・セッションの指紋から誰かを知る) だけ。
+// ログインはない (雛形のパスキーのログインの表は 0005 の migration で消した。2026-12-09)。
 // 星 (stars) はログインなし。利用者をまたいで読むのは sky だけで、owner は返さない (持ち主の許可 2026-11-28)。
 //   ほかに星の表全体にかかるのは、行を返さない数だけの集計 (hello・countActions(null, …)) と、期限切れの掃除 (hello・recordAction) だけ。
 //   sky は 15 秒ごとに呼ばれるので書かない (期限は WHERE で外し、掃除は hello に移した。持ち主の指定 2026-12-01)。
@@ -23,133 +22,11 @@ export interface SkyStar {
   arrivedAt: number;
 }
 
-export interface Passkey {
-  userId: string;
-  publicKey: Uint8Array<ArrayBuffer>;
-  counter: number;
-  transports: string[];
-}
-
-export interface Challenge {
-  challenge: string;
-  pendingUser: string | null;
-}
-
-/** D1 の BLOB は、版によって ArrayBuffer・Uint8Array・数の配列で返る。どれでも Uint8Array にする。 */
-export function toBytes(v: unknown): Uint8Array<ArrayBuffer> {
-  if (v instanceof Uint8Array) return new Uint8Array(v);
-  if (v instanceof ArrayBuffer) return new Uint8Array(v);
-  if (Array.isArray(v)) return Uint8Array.from(v as number[]);
-  throw new Error("BLOB でない");
-}
-
 export class Store {
   readonly #db: D1Database;
 
   constructor(env: DbEnv) {
     this.#db = env.DB;
-  }
-
-  // ---- ログイン (利用者をまたぐのはここだけ) ----
-
-  async putChallenge(
-    id: string,
-    challenge: string,
-    purpose: string,
-    pendingUser: string | null,
-    expiresAt: number,
-  ) {
-    await this.#db
-      .prepare(
-        "INSERT INTO challenges (id, challenge, purpose, pending_user, expires_at) VALUES (?, ?, ?, ?, ?)",
-      )
-      .bind(id, challenge, purpose, pendingUser, expiresAt)
-      .run();
-  }
-
-  /** 問題を取り出して消す (1 回しか使えない)。期限切れ・用途違いは null。古い問題もここで掃除する。 */
-  async takeChallenge(id: string, purpose: string, now: number): Promise<Challenge | null> {
-    const row = await this.#db
-      .prepare("SELECT challenge, purpose, pending_user, expires_at FROM challenges WHERE id = ?")
-      .bind(id)
-      .first<{ challenge: string; purpose: string; pending_user: string | null; expires_at: number }>();
-    await this.#db.batch([
-      this.#db.prepare("DELETE FROM challenges WHERE id = ?").bind(id),
-      this.#db.prepare("DELETE FROM challenges WHERE expires_at <= ?").bind(now),
-    ]);
-    if (row === null || row.purpose !== purpose || row.expires_at <= now) return null;
-    return { challenge: row.challenge, pendingUser: row.pending_user };
-  }
-
-  async createUserWithPasskey(
-    userId: string,
-    credentialId: string,
-    key: Omit<Passkey, "userId">,
-    now: number,
-  ) {
-    await this.#db.batch([
-      this.#db.prepare("INSERT INTO users (id, created_at) VALUES (?, ?)").bind(userId, now),
-      this.#db
-        .prepare(
-          "INSERT INTO passkeys (credential_id, user_id, public_key, counter, transports, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(credentialId, userId, key.publicKey, key.counter, JSON.stringify(key.transports), now),
-    ]);
-  }
-
-  async findPasskey(credentialId: string): Promise<Passkey | null> {
-    const row = await this.#db
-      .prepare("SELECT user_id, public_key, counter, transports FROM passkeys WHERE credential_id = ?")
-      .bind(credentialId)
-      .first<{ user_id: string; public_key: unknown; counter: number; transports: string }>();
-    if (row === null) return null;
-    return {
-      userId: row.user_id,
-      publicKey: toBytes(row.public_key),
-      counter: row.counter,
-      transports: JSON.parse(row.transports) as string[],
-    };
-  }
-
-  async updateCounter(userId: string, credentialId: string, counter: number) {
-    await this.#db
-      .prepare("UPDATE passkeys SET counter = ? WHERE credential_id = ? AND user_id = ?")
-      .bind(counter, credentialId, userId)
-      .run();
-  }
-
-  async putLogin(userId: string, sidHash: string, expiresAt: number, now: number) {
-    await this.#db
-      .prepare("INSERT INTO logins (sid_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-      .bind(sidHash, userId, expiresAt, now)
-      .run();
-  }
-
-  /** セッションの指紋から利用者を引く。期限切れは null (消す)。 */
-  async findLogin(sidHash: string, now: number): Promise<string | null> {
-    const row = await this.#db
-      .prepare("SELECT user_id, expires_at FROM logins WHERE sid_hash = ?")
-      .bind(sidHash)
-      .first<{ user_id: string; expires_at: number }>();
-    if (row === null) return null;
-    if (row.expires_at <= now) {
-      await this.deleteLogin(sidHash);
-      return null;
-    }
-    return row.user_id;
-  }
-
-  async deleteLogin(sidHash: string) {
-    await this.#db.prepare("DELETE FROM logins WHERE sid_hash = ?").bind(sidHash).run();
-  }
-
-  /** アカウントと全データを消す。 */
-  async deleteUser(userId: string) {
-    await this.#db.batch(
-      ["logins", "passkeys"]
-        .map((t) => this.#db.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(userId))
-        .concat([this.#db.prepare("DELETE FROM users WHERE id = ?").bind(userId)]),
-    );
   }
 
   // ---- 星 (ログインなし。owner は端末の合言葉の SHA-256) ----

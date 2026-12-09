@@ -53,3 +53,4 @@ Cloudflare で動くのは版固定の wrangler だけ (工場の書いたコー
 - 2026-11-15 (履歴) 雛形の服のアプリでは、服は写真で登録 (D1 に 1 枚 300KB まで)。このアプリでは使わない
 - 2026-11-30 雛形の服・コーデの表と API を外した (migrations/0003_drop_clothes.sql、#64)
 - 2026-11-30 ログインなし。パスキーのログイン・セッション・Cookie と @simplewebauthn をサーバーから外した (#65)
+- 2026-12-09 雛形のログインの表 (users・passkeys・challenges・logins) を 0005 の migration で消した。工場のログインは Google だけ (持ち主の決定)。このアプリはログインなしのまま
