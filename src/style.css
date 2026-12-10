@@ -497,7 +497,9 @@ main {
   font-weight: 700;
 }
 .word-form button:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  cursor: default;
+  color: color-mix(in srgb, #121528 55%, #f2d9a0);
 }
 /* 「ひとことを消す」: 入力欄の上の行の右に、小さな文字のボタン (入力欄と ↑ はいつも同じ 1 行) */
 .word-tools {
