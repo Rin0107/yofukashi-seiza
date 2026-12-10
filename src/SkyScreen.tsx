@@ -24,6 +24,8 @@ const HIDDEN_MAX = 500;
 export const HOME: Pt = { x: 600, y: 600 };
 /** これより少ない動きはドラッグでなくタップ (px)。 */
 export const TAP_SLOP = 5;
+/** 空をタップしたとき、指からこの距離 (px) 以内のいちばん近い星を選ぶ (小さな星は押しにくいので)。 */
+export const TAP_RADIUS = 24;
 /** 「自分の星へ戻る」にかける時間と、1 歩の間隔 (ms)。 */
 export const HOME_MS = 300;
 const STEP_MS = 16;
@@ -199,7 +201,18 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     const g = grab.current;
     grab.current = null;
-    if (!g?.moving || g.id !== e.pointerId) return;
+    if (!g || g.id !== e.pointerId) return;
+    if (!g.moving) {
+      // タップ: 押した所の空の場所から、近くの星を選ぶ。遠ければ何もしない (星のボタンを押したときは onClick)
+      const tx = mod(view.x + (e.clientX - window.innerWidth / 2), WORLD.w);
+      const ty = mod(view.y + (e.clientY - window.innerHeight / 2), WORLD.h);
+      const near = nearest(pos, tx, ty);
+      const q = near === null ? undefined : pos[near];
+      if (q && Math.hypot(wrapDelta(q.x - tx, WORLD.w), wrapDelta(q.y - ty, WORLD.h)) <= TAP_RADIUS) {
+        setPicked(near);
+      }
+      return;
+    }
     // 止めた場所 (指の最後の位置から決める。state の view はまだ前の値のことがある)
     const x = mod(g.from.x - (e.clientX - g.x), WORLD.w);
     const y = mod(g.from.y - (e.clientY - g.y), WORLD.h);
