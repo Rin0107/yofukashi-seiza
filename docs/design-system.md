@@ -37,7 +37,7 @@
 
 - 同意の画面 (`.consent`、`src/Consent.tsx`): 初めてのときの画面。案 D の夜の色 (背景 #0b1026・文字 #fff8e1)、画面いっぱい (`min-height: 100dvh`)。body の背景も #0b1026 (白が見えない)。行間 1.8、余白は上下 24px (+ `env(safe-area-inset-*)`)・左右 16px。題 (h1) は 28px (行の高さ 1.3、下 8px)。地方の選択はチップ (`.chip`)
   - 規約・ポリシーのボタン (`.consent-docs` の中): `.btn-quiet` (淡い枠の丸)。並びは flex で間 0.5rem
-  - 同意のチェック: `accent-color: #ffd27a`
+  - 同意のチェック (`.consent .agree` の中の checkbox): 22px・角 6px・枠 1.5px `var(--muted)`、入れると地と枠が `var(--gold)` で内側に 4px の `var(--night)`、焦点は 2px の金色の輪
   - 「はじめる」(`.consent .start`): 幅いっぱいの丸いボタン (`border-radius: 999px`、枠なし)。背景 #fff8e1・文字 #0b1026 (太字)。同意する前は押せず、沈んだ板でなく淡い枠の透けたボタン (opacity 1・地 transparent・字 `var(--muted)`・枠 1px `var(--glass-line)`)
 - ダイアログ (`.dialog`、`src/Legal.tsx`): 夜の色 (背景 #0b1026・文字 #fff8e1。Canvas の白にしない)。「閉じる」は `.btn-primary` (金色の丸)。画面全体の上に重ねて文書を読ませる。`role="dialog"`・`aria-modal="true"`・`aria-label` に題。本文の行の長さは 36em まで、長ければスクロールする。最後に「閉じる」ボタン (高さ 2.75rem 以上)。使う場所: 利用規約・プライバシーポリシー (初めての画面から開く)
 - 空 (`.sky`、`src/SkyScreen.tsx`): 画面いっぱいの夜の空。上が明るい紺から下の深い紺への放射のグラデーション (`radial-gradient(130% 80% at 50% 0%, var(--sky-top) 0%, var(--sky-bottom) 70%)`)。上の文字は `--ink`。はみ出した星は見せない。指で動かすのでブラウザのスクロールはしない (`touch-action: none`)

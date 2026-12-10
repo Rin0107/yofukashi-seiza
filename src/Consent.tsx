@@ -38,7 +38,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
           プライバシーポリシー
         </button>
       </p>
-      <label>
+      <label className="agree">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreedBox(e.target.checked)} />{" "}
         利用規約とプライバシーポリシーに同意する
       </label>
