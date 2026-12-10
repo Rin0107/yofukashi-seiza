@@ -77,6 +77,14 @@ export const clockDateTime = (t: number) => {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
 const termsChanged = (e: unknown) => e instanceof ApiError && e.status === 403;
+/** 空を止めた所から、この距離 (px) より遠い星には吹き出しを出さない */
+export const PICK_RADIUS = 120;
+/** 瞬きの遅れ (秒): id の文字コードの和を 50 で割った余りを 10 で割った値 (0.0〜4.9)。星ごとに間合いをずらす */
+const hashSeconds = (id: string): number => {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return (sum % 50) / 10;
+};
 
 export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = {}) {
   /** 規約が変わったときに呼ぶもの (いつも最新を。hello の effect を呼び直さないよう ref に置く)。 */
@@ -98,8 +106,8 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   const [view, setView] = useState<Pt>(HOME);
-  /** 吹き出しを出す星。null なら自分の星。 */
-  const [picked, setPicked] = useState<string | null>(null);
+  /** 吹き出しを出す星。null なら自分の星。"none" なら吹き出しを出さない (止めた所の近くに星がない)。 */
+  const [picked, setPicked] = useState<string | null | "none">(null);
   /** 非表示にした星 (端末だけ。サーバーには送らない)。 */
   const [hiddenIds, setHiddenIds] = useState<string[]>(() => hidden());
   /** いま「元に戻す」を出している星。 */
@@ -195,7 +203,10 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
     // 止めた場所 (指の最後の位置から決める。state の view はまだ前の値のことがある)
     const x = mod(g.from.x - (e.clientX - g.x), WORLD.w);
     const y = mod(g.from.y - (e.clientY - g.y), WORLD.h);
-    setPicked(nearest(pos, x, y));
+    const id = nearest(pos, x, y);
+    const p = id === null ? undefined : pos[id];
+    const far = !p || Math.hypot(wrapDelta(p.x - x, WORLD.w), wrapDelta(p.y - y, WORLD.h)) > PICK_RADIUS;
+    setPicked(far ? "none" : id);
   };
   const onPointerCancel = () => {
     grab.current = null;
@@ -367,7 +378,10 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
   /** 星の場所 (画面の真ん中から、px)。 */
   const off = (p: Pt) => ({ x: wrapDelta(p.x - view.x, WORLD.w), y: wrapDelta(p.y - view.y, WORLD.h) });
   const at = (p: Pt) => `translate(${off(p).x}px, ${off(p).y}px)`;
-  const chosen = shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === self.id);
+  const chosen =
+    picked === "none"
+      ? undefined
+      : (shown.find((s) => s.id === picked) ?? shown.find((s) => s.id === self.id));
   // 昼と夜 (端末の中で、選んだ地方の日の出・日の入りから)。時計と同じ時刻で決め、描くたびに空の色を合わせる
   const phase = skyPhase(new Date(now), mine);
   const day = phase === "day";
@@ -438,8 +452,10 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
       >
-        {shown.map((s) => {
+        {shown.map((s, idx, all) => {
           const isSelf = s.id === self.id;
+          // 自分を数えない並びの順 (0 から)
+          const order = all.slice(0, idx).filter((o) => o.id !== self.id).length;
           const t = isSelf ? 1 : tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
           // opacity は使わない。昼の雲の白さは CSS の color-mix で、夜の星の明るさは data-tier の色と光で
@@ -448,6 +464,9 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
             transform: at(p),
           };
           if (day) style["--white"] = String(brightness(t));
+          // 開いたとき、ほかの人の星は並びの順に 0.15s ずつ遅れて灯る (上限 1.5s)
+          if (!isSelf) style["--appear"] = `${Math.min(1.5, (order + 1) * 0.15).toFixed(2)}s`;
+          if (!day && !isSelf) style["--twinkle"] = `-${hashSeconds(s.id).toFixed(1)}s`;
           return (
             <button
               key={s.id}
