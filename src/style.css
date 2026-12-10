@@ -199,10 +199,10 @@ main {
 .star[data-word]::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -5px;
   border-radius: 50%;
   border: 1px solid var(--gold);
-  opacity: 0.5;
+  opacity: 0.8;
   pointer-events: none;
 }
 /* 昼の空と雲: 雲は不透明な 1 つの形 (重なっても色が変わらない)。白さ (距離) は opacity でなく color-mix で。底は平ら */

@@ -25,10 +25,10 @@ test("AC-3: 一言のある星の輪は、星から少し離れた細い金色�
   const r = rule(".star[data-word]::after");
   expect(prop(r, "content")).toBe('""');
   expect(prop(r, "position")).toBe("absolute");
-  expect(prop(r, "inset")).toBe("-4px");
+  expect(prop(r, "inset")).toBe("-5px");
   expect(prop(r, "border-radius")).toBe("50%");
   expect(prop(r, "border")).toBe("1px solid var(--gold)");
-  expect(prop(r, "opacity")).toBe("0.5");
+  expect(prop(r, "opacity")).toBe("0.8");
   expect(prop(r, "pointer-events")).toBe("none");
   expect(prop(rule(".star[data-word]"), "box-shadow")).toBeNull();
 });
