@@ -452,8 +452,10 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
       >
-        {shown.map((s) => {
+        {shown.map((s, idx, all) => {
           const isSelf = s.id === self.id;
+          // 自分を数えない並びの順 (0 から)
+          const order = all.slice(0, idx).filter((o) => o.id !== self.id).length;
           const t = isSelf ? 1 : tier(mine, asRegion(s.region));
           const p = pos[s.id] as Pt;
           // opacity は使わない。昼の雲の白さは CSS の color-mix で、夜の星の明るさは data-tier の色と光で
@@ -462,6 +464,8 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
             transform: at(p),
           };
           if (day) style["--white"] = String(brightness(t));
+          // 開いたとき、ほかの人の星は並びの順に 0.15s ずつ遅れて灯る (上限 1.5s)
+          if (!isSelf) style["--appear"] = `${Math.min(1.5, (order + 1) * 0.15).toFixed(2)}s`;
           if (!day && !isSelf) style["--twinkle"] = `-${hashSeconds(s.id).toFixed(1)}s`;
           return (
             <button

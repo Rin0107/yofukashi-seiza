@@ -122,6 +122,13 @@ main {
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 calc(10px * var(--size)) calc(2px * var(--size)) var(--gold-glow);
+  transition: opacity 0.8s ease-out var(--appear, 0s);
+}
+/* 開いたとき、星は opacity 0 から順に灯る (遅れは --appear。twinkle は filter なので重ならない) */
+@starting-style {
+  .star {
+    opacity: 0;
+  }
 }
 /* 明るさの 3 段は opacity でなく色と光で (金色を紺に混ぜるとくすむ)。1 は .star のまま */
 .star[data-tier="2"] {
@@ -194,6 +201,9 @@ main {
   }
   .star:not([data-self]):not([data-new]) {
     animation: none;
+  }
+  .star {
+    transition: none;
   }
 }
 .star[data-word]::after {
