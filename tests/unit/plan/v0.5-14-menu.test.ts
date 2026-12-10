@@ -4,10 +4,10 @@
 import { expect, test } from "vitest";
 import { prop, rule } from "./css";
 
-test("AC-1: メニューは吹き出しの下の外 (top: calc(100% + 6px)) に出て、一言にかぶさらない", () => {
+test("AC-1: メニューは吹き出しの上の外 (bottom: calc(100% + 6px)) に出て、一言にかぶさらない", () => {
   const r = rule(".menu");
   expect(prop(r, "position")).toBe("absolute");
-  expect(prop(r, "top")).toBe("calc(100% + 6px)");
+  expect(prop(r, "bottom")).toBe("calc(100% + 6px)");
   expect(prop(r, "right")).toBe("0");
 });
 
