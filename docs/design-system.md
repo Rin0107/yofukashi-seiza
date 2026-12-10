@@ -52,7 +52,7 @@
 - 戻るボタン (`.home`、`button[aria-label="自分の星へ戻る"]`): 下の台 (`.dock`) の中で、一言の欄の上の右端に浮く 44px の丸。中は金色の「◎」(1.1rem)。夜は半透明の暗いガラス (地 rgba(18, 21, 40, 0.7)・枠 1px `var(--glass-line)`・`backdrop-filter: blur(4px)`・字 `var(--gold)`)、昼は白いガラス (地 `var(--day-glass)`・枠 rgba(255, 255, 255, 0.9)・字 `var(--day-accent)`)。空の外に置くので、押してもドラッグにならない
 - 吹き出し (`.bubble`、`src/Bubble.tsx`): 見本 案 D の半透明のガラス。夜は地 `var(--glass)`・枠 1px `var(--glass-line)`・`backdrop-filter: blur(4px)`・角 `var(--r-card)`・余白 8px 12px 9px。字は `var(--ink)`・13px・行の高さ 1.55・字間 0.01em。一言のない吹き出し (「こんばんは」) は地をもっと淡く (rgba(230, 232, 244, 0.07))。昼は白いガラス (地 `var(--day-glass)`・枠 rgba(255, 255, 255, 0.95)・字 `var(--day-ink)`)
   - 字の段: 見出しの行 (`.bubble-meta`) は `var(--muted)` (昼 `var(--day-muted)`)・10px・字間 0.04em・行の高さ 1.4 / 一言 (`.bubble-word`) は吹き出しの 13px / 「こんばんは」は一言より淡く小さめ
-- メニュー (`.menu`、`role="menu"`): ⋯ を押すと出る小さな暗い板 (見本 案 D の `.pop`)。吹き出しの下の外、右端をそろえて 6px あけて出す (`top: calc(100% + 6px)`・`right: 0`)。一言にかぶせない。夜は地 `var(--pop)`・枠 1px `var(--glass-line)`・角 `var(--r-card)`・影 0 8px 20px rgba(0, 0, 0, 0.45)・幅 80px 以上・余白 4px、項目 (`[role="menuitem"]`) は字 `var(--ink)`・角 8px・高さ 2.75rem 以上。昼は白い板 (地 #ffffff・枠 #d5e0ee・影 0 8px 20px rgba(40, 70, 120, 0.2))、項目の字は `var(--day-ink)`
+- メニュー (`.menu`、`role="menu"`): ⋯ を押すと出る小さな暗い板 (見本 案 D の `.pop`)。吹き出しの上の外、右端をそろえて 6px あけて出す (`bottom: calc(100% + 6px)`・`right: 0`)。一言と対象の星にかぶせない。夜は地 `var(--pop)`・枠 1px `var(--glass-line)`・角 `var(--r-card)`・影 0 8px 20px rgba(0, 0, 0, 0.45)・幅 80px 以上・余白 4px、項目 (`[role="menuitem"]`) は字 `var(--ink)`・角 8px・高さ 2.75rem 以上。昼は白い板 (地 #ffffff・枠 #d5e0ee・影 0 8px 20px rgba(40, 70, 120, 0.2))、項目の字は `var(--day-ink)`
 - 知らせ (`.toast`、`role="status"`): 丸い半透明のガラスの帯 (見本 案 D の `.toast`)。夜は地 rgba(230, 232, 244, 0.14)・`backdrop-filter: blur(6px)`・角 `var(--r-pill)`・字 `var(--ink)`・0.8rem・余白 4px 8px 4px 16px。中のボタン (「元に戻す」) は地も枠もない金色の太字 (`var(--gold)`・700、高さ 2.75rem 以上)。昼は白いガラス (地 rgba(255, 255, 255, 0.85)・字 `var(--day-ink)`)、ボタンの字は #2a5ba8
 - ボタン: `.btn-primary` (金色の丸、1 画面に 1 つ・決める動き。地 `var(--gold)`・字 `var(--on-gold)`・太字 700・枠なし・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1.5rem)・`.btn-quiet` (淡い枠の丸、読む・戻すなどの動き。地なし (transparent)・枠 1px `var(--glass-line)`・字 `var(--ink)`・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1rem)。ほかのボタンの形を作らない
 - チップ (`.chip`、`src/RegionPicker.tsx`): 地方の選択 (初めての画面と設定のシート)。並びは枠のない fieldset (`.region-picker`、間 8px で折り返す。legend は 0.8rem・`var(--muted)`)。1 つずつ丸い淡い枠 (枠 1px `var(--glass-line)`・角 `var(--r-pill)`・字 `var(--ink)`・高さ 2.75rem 以上・左右 14px)。選んだものは金色 (地と枠 `var(--gold)`・字 `var(--on-gold)`)。ラジオは見えなくする (opacity 0。display: none にしない) のでキーボードと読み上げは今までどおり。焦点はチップに金色の輪 (2px・2px 離す)
@@ -93,7 +93,7 @@
 
 ## 星のメニューと非表示
 
-- ⋯ (`button.more`、`aria-haspopup="menu"`・`aria-expanded`) を押すと、吹き出しの下の外 (⋯ の側の右端) に小さな板 (`.menu`、`role="menu"`・`aria-label="星のメニュー"`) が出る (一言にかぶせない)。中は「非表示」(`role="menuitem"`、高さ 2.75rem 以上) だけ。通報は置かない (持ち主の決め)
+- ⋯ (`button.more`、`aria-haspopup="menu"`・`aria-expanded`) を押すと、吹き出しの上の外 (⋯ の側の右端) に小さな板 (`.menu`、`role="menu"`・`aria-label="星のメニュー"`) が出る (一言と対象の星にかぶせない)。中は「非表示」(`role="menuitem"`、高さ 2.75rem 以上) だけ。通報は置かない (持ち主の決め)
 - 閉じる: もう一度 ⋯ を押す・メニューの外を押す・「非表示」を選ぶ・別の星を選ぶ
 - 「非表示」: その星と一言を自分の空から消す (間引く前に外す)。吹き出しは自分の星に戻る。自分の星は非表示にできない (自分の吹き出しには ⋯ がない)
 - 一覧は端末だけ (`yofukashi-seiza:hidden`、最大 500 件で古いものから忘れる)。**サーバーには何も送らない**
