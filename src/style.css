@@ -640,6 +640,12 @@ main {
   background: var(--pop);
   color: var(--ink);
 }
+.sheet a,
+.sheet a:visited {
+  color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .sheet h2 {
   margin: 0 0 8px;
   font-family: var(--font-title);

@@ -57,6 +57,7 @@
 - ボタン: `.btn-primary` (金色の丸、1 画面に 1 つ・決める動き。地 `var(--gold)`・字 `var(--on-gold)`・太字 700・枠なし・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1.5rem)・`.btn-quiet` (淡い枠の丸、読む・戻すなどの動き。地なし (transparent)・枠 1px `var(--glass-line)`・字 `var(--ink)`・角 `var(--r-pill)`・高さ 2.75rem 以上・左右 1rem)。ほかのボタンの形を作らない
 - チップ (`.chip`、`src/RegionPicker.tsx`): 地方の選択 (初めての画面と設定のシート)。並びは枠のない fieldset (`.region-picker`、間 8px で折り返す。legend は 0.8rem・`var(--muted)`)。1 つずつ丸い淡い枠 (枠 1px `var(--glass-line)`・角 `var(--r-pill)`・字 `var(--ink)`・高さ 2.75rem 以上・左右 14px)。選んだものは金色 (地と枠 `var(--gold)`・字 `var(--on-gold)`)。ラジオは見えなくする (opacity 0。display: none にしない) のでキーボードと読み上げは今までどおり。焦点はチップに金色の輪 (2px・2px 離す)
 - 設定のシート (`.sheet`、`src/Settings.tsx`): 夜の板 (地 `var(--pop)`・字 `var(--ink)`・上に 1px `var(--glass-line)` の線、上の角だけ丸く 16px)。題 (h2) は `var(--font-title)`。「利用規約」「プライバシーポリシー」「非表示をすべて戻す」は `.btn-quiet`、「閉じる」は `.btn-primary`
+  - シートの中のリンク (`.sheet a`・`.sheet a:visited`): 金色 (`var(--gold)`)・細い下線 (1px、3px 離す)。ブラウザの既定の青や、開いたあとの紫にしない
 - 印 (アイコン): svg の線、太さ 1.5、currentColor、22px (`aria-hidden="true"`、塗りなし)。記号の字は使わない。使う場所: ⚙ (`.sky-header .settings`)
 - 下の台 (`.dock`、`src/SkyScreen.tsx`): 下に固定 (左右 16px・下は 16px に `env(safe-area-inset-bottom)` を足す)。中は上から ◎ (右端) と一言の欄 (左右いっぱい) を 8px あけて縦に積む。台の空いたところは `pointer-events: none` で空のドラッグを通し、中の部品だけ押せる
 
