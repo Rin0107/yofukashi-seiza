@@ -511,6 +511,10 @@ main {
   color: #7c84a8;
   opacity: 1;
 }
+.word-form input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
 .word-count {
   align-self: center;
   color: #9aa3c7;
@@ -570,6 +574,9 @@ main {
   background: #f4f8fc;
   color: #13233d;
   border-color: rgba(255, 255, 255, 0.8);
+}
+[data-sky="day"] .word-form input:focus {
+  border-color: var(--day-accent);
 }
 [data-sky="day"] .word-form button {
   background: #ffffff;
