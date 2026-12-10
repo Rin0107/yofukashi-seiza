@@ -18,12 +18,13 @@
   - 昼のガラス: `--day-glass` rgba(255, 255, 255, 0.82) (昼の吹き出し・シートの地)・`--day-field` #f4f8fc (昼の入力欄の地)
   - 雲: `--cloud-self` #fff6e4 (昼の自分の雲)・`--cloud-self-glow` rgba(255, 196, 120, 0.55) (自分の雲の光)
   - 角: `--r-pill` 999px (丸いボタン・つまみ)・`--r-card` 12px (吹き出し・カード)
-- 字: 本文 Zen Maru Gothic (`--font-body`)・見出し Shippori Mincho B1 (`--font-title`、h1・h2)、どちらも端末にあれば使い、なければ端末の丸ゴシック・明朝。外から読まない (@import・@font-face・Web フォントは使わない)
+- 字: 本文 Zen Maru Gothic (`--font-body`)・見出し Shippori Mincho B1 (`--font-title`、h1・h2)。本文の Zen Maru Gothic (OFL、@fontsource/zen-maru-gothic を repo の依存にして自分の配信から出す。外から読まない)。太さは 400・500・700。見出しの明朝は端末にあれば使い、なければ端末の明朝。外から読まない (外部の @import・Web フォントの CDN は使わない)
 - 字の段: 24px (数字)・13px (本文)・11px (補足)・10px (吹き出しの見出し)
 - 余白: 段は 4・8・12・16px
 - 角・動き: 角は `--r-pill` 999px・`--r-card` 12px
   - 動き: 自分の星は開いたときに 1.2 秒で灯る (`@keyframes light-up`、1 回だけ。位置の transform と競合しないよう、星の中の点 `.star[data-self]::before` に付ける)。動きを減らす設定 (`prefers-reduced-motion: reduce`) では動かさない
   - 動き: 開いているあいだに新しく来た星 (前に読んだ空にいなかった星、`.star[data-new]`) は 1.6 秒でふわっと現れる (`@keyframes arrive`、1 回だけ。小さく明るい所から元の大きさへ。位置の transform と競合しないよう `scale` と `filter` だけで、明るさの opacity は触らない)。開いたときの星には付けない。動きを減らす設定では止める
+  - 動き: ほかの人の星は 5 秒でゆっくり瞬く (`@keyframes twinkle`、`filter: brightness` だけで opacity は使わない。星ごとに遅れ `--twinkle`)。自分の星と現れる途中の星 (`[data-new]`) には付けない。動きを減らす設定では止める
 
 ## 端末の切り欠き
 
