@@ -280,6 +280,17 @@ main {
 .sky-header button {
   min-height: 2.75rem;
 }
+.sky-header [role="alert"] button {
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0 14px;
+  margin-left: 6px;
+}
 /* 下の台: ◎ (上の右端に浮く) と一言の欄 (左右いっぱい) を縦に積む。台の空いたところは空のドラッグを通す */
 .dock {
   position: fixed;
