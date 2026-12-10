@@ -67,7 +67,7 @@
 - 雲 (`.cloud`、昼の `button[data-star]`): 星の代わり。名前・置き方・選び方は星と同じ
   - 形 (見本 案 D の昼): 丸いこぶを重ねた不透明な 1 つの形、底は平ら。本体は帯 (幅 `calc(56px * var(--size))`・高さ `calc(16px * var(--size))`・`border-radius: 999px 999px 0 0`)。上のこぶは `::before` の丸 (左 22%・下 40%・幅 44%・`aspect-ratio: 1`・地は `background: inherit`) と、その右の `box-shadow` の丸の 2 つ。こぶは押せない (`pointer-events: none`)
   - 大きさ: 星と同じ `--size` (来た時間から)
-  - 白さの 3 段 (`--white` に `brightness(tier)`): 地の色は変数 `--cloud-fill` (`color-mix(in srgb, #fff calc(var(--white) * 100%), #6fa8dc)`)。本体もこぶも同じ地なので重なっても色は変わらない。**opacity は使わない** (重なったところで色が変わらないように。持ち主の「重なっているところで色が違うのは違和感ある」)
+  - 白さの 3 段 (`--white` に `brightness(tier)`): 地の色は変数 `--cloud-fill` (`color-mix(in srgb, #fff calc((0.7 + 0.3 * var(--white, 1)) * 100%), #6fa8dc)`)。白の割合は 0.7 + 0.3 × 距離の明るさ (遠い雲でも 70% の白)。本体もこぶも同じ地なので重なっても色は変わらない。**opacity は使わない** (重なったところで色が変わらないように。持ち主の「重なっているところで色が違うのは違和感ある」)
   - 自分の雲 (`data-self`): 暖かい色 (`--cloud-fill` と地を `var(--cloud-self)`) に、ほんのりした光 (`box-shadow: 0 0 10px var(--cloud-self-glow)`)
   - 一言のある雲 (`data-word`): こぶの上 (右 18%・上 -2px) に小さな白い光の点 (`::after`、#ffffff・`0 0 4px 1px rgba(255, 255, 255, 0.9)`)
 

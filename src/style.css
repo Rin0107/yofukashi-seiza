@@ -220,7 +220,7 @@ main {
 }
 /* 雲 (見本 案 D の昼): 丸いこぶを重ねた 1 つの形、底は平ら。こぶ (::before) は本体と同じ不透明な地なので、重なっても色は変わらない */
 .cloud {
-  --cloud-fill: color-mix(in srgb, #fff calc(var(--white, 1) * 100%), #6fa8dc);
+  --cloud-fill: color-mix(in srgb, #fff calc((0.7 + 0.3 * var(--white, 1)) * 100%), #6fa8dc);
   position: absolute;
   left: 50%;
   top: 50%;
