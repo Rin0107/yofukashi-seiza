@@ -69,11 +69,17 @@ export function WordForm({ word, onWord, onCare }: WordFormProps) {
       setBusy(false);
     }
   };
+  const full = [...value].length >= WORD_MAX;
   return (
     <form aria-label="ひとことを置く" className="word-form" onSubmit={(e) => void submit(e)}>
       {error !== null && (
         <p role="alert" className="word-error">
           {error}
+        </p>
+      )}
+      {full && (
+        <p role="status" className="word-limit">
+          {`ひとことは ${WORD_MAX} 字までです`}
         </p>
       )}
       {word !== null && (
@@ -91,7 +97,7 @@ export function WordForm({ word, onWord, onCare }: WordFormProps) {
         onChange={(e) => setValue(e.target.value)}
       />
       {value !== "" && (
-        <span className="word-count">
+        <span className="word-count" data-full={full ? "" : undefined}>
           {[...value].length}/{WORD_MAX}
         </span>
       )}
