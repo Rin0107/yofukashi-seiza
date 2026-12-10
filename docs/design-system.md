@@ -10,20 +10,21 @@
 - 見本 (案 D まばらな空) の変数 (値は `:root` のとおり):
   - 夜の空: `--night` #0b1026 (夜の地の色)・`--sky-top` #18203a (空の上)・`--sky-bottom` #0a0d1a (空の下)
   - 字: `--ink` #e6e8f4 (夜の本文の字)・`--muted` #9aa3c7 (夜の補足の字)
-  - 金色の星: `--gold` #f2d9a0 (ほかの人の星・強調)・`--gold-glow` rgba(242, 217, 160, 0.35) (星の光)・`--on-gold` #121528 (金色の上の字)
-  - 自分の星: `--self-star` #ffffff (自分の星)・`--self-glow` rgba(255, 255, 255, 0.45) (自分の星の光)
+  - 金色の星: `--gold` #f2d9a0 (ほかの人の星・強調)・`--gold-glow` rgba(242, 217, 160, 0.7) (星の光)・`--on-gold` #121528 (金色の上の字)
+  - 自分の星: `--self-star` #ffffff (自分の星)・`--self-glow` rgba(255, 255, 255, 0.85) (自分の星の光)
   - ガラス: `--glass` rgba(230, 232, 244, 0.12) (夜の吹き出し・シートの地)・`--glass-line` rgba(230, 232, 244, 0.2) (ガラスの縁)・`--field` #1a2040 (夜の入力欄の地)・`--pop` #1e2340 (夜のメニュー・知らせの地)
   - 昼の空: `--day-top` #6f9dd3 (昼の空の上)・`--day-mid` #9dbee4 (中ほど)・`--day-low` #cadcef (下のほう)・`--day-bottom` #e2ebf5 (底)
   - 昼の字: `--day-ink` #13233d (昼の本文の字)・`--day-muted` #4e6890 (昼の補足の字)・`--day-accent` #2a4a7a (昼の強調)
   - 昼のガラス: `--day-glass` rgba(255, 255, 255, 0.82) (昼の吹き出し・シートの地)・`--day-field` #f4f8fc (昼の入力欄の地)
   - 雲: `--cloud-self` #fff6e4 (昼の自分の雲)・`--cloud-self-glow` rgba(255, 196, 120, 0.55) (自分の雲の光)
   - 角: `--r-pill` 999px (丸いボタン・つまみ)・`--r-card` 12px (吹き出し・カード)
-- 字: 本文 Zen Maru Gothic (`--font-body`)・見出し Shippori Mincho B1 (`--font-title`、h1・h2)、どちらも端末にあれば使い、なければ端末の丸ゴシック・明朝。外から読まない (@import・@font-face・Web フォントは使わない)
+- 字: 本文 Zen Maru Gothic (`--font-body`)・見出し Shippori Mincho B1 (`--font-title`、h1・h2)。本文の Zen Maru Gothic (OFL、@fontsource/zen-maru-gothic を repo の依存にして自分の配信から出す。外から読まない)。太さは 400・500・700。見出しの明朝は端末にあれば使い、なければ端末の明朝。外から読まない (外部の @import・Web フォントの CDN は使わない)
 - 字の段: 24px (数字)・13px (本文)・11px (補足)・10px (吹き出しの見出し)
 - 余白: 段は 4・8・12・16px
 - 角・動き: 角は `--r-pill` 999px・`--r-card` 12px
   - 動き: 自分の星は開いたときに 1.2 秒で灯る (`@keyframes light-up`、1 回だけ。位置の transform と競合しないよう、星の中の点 `.star[data-self]::before` に付ける)。動きを減らす設定 (`prefers-reduced-motion: reduce`) では動かさない
   - 動き: 開いているあいだに新しく来た星 (前に読んだ空にいなかった星、`.star[data-new]`) は 1.6 秒でふわっと現れる (`@keyframes arrive`、1 回だけ。小さく明るい所から元の大きさへ。位置の transform と競合しないよう `scale` と `filter` だけで、明るさの opacity は触らない)。開いたときの星には付けない。動きを減らす設定では止める
+  - 動き: ほかの人の星は 5 秒でゆっくり瞬く (`@keyframes twinkle`、`filter: brightness` だけで opacity は使わない。星ごとに遅れ `--twinkle`)。自分の星と現れる途中の星 (`[data-new]`) には付けない。動きを減らす設定では止める
 
 ## 端末の切り欠き
 
@@ -66,7 +67,7 @@
 - 雲 (`.cloud`、昼の `button[data-star]`): 星の代わり。名前・置き方・選び方は星と同じ
   - 形 (見本 案 D の昼): 丸いこぶを重ねた不透明な 1 つの形、底は平ら。本体は帯 (幅 `calc(56px * var(--size))`・高さ `calc(16px * var(--size))`・`border-radius: 999px 999px 0 0`)。上のこぶは `::before` の丸 (左 22%・下 40%・幅 44%・`aspect-ratio: 1`・地は `background: inherit`) と、その右の `box-shadow` の丸の 2 つ。こぶは押せない (`pointer-events: none`)
   - 大きさ: 星と同じ `--size` (来た時間から)
-  - 白さの 3 段 (`--white` に `brightness(tier)`): 地の色は変数 `--cloud-fill` (`color-mix(in srgb, #fff calc(var(--white) * 100%), #6fa8dc)`)。本体もこぶも同じ地なので重なっても色は変わらない。**opacity は使わない** (重なったところで色が変わらないように。持ち主の「重なっているところで色が違うのは違和感ある」)
+  - 白さの 3 段 (`--white` に `brightness(tier)`): 地の色は変数 `--cloud-fill` (`color-mix(in srgb, #fff calc((0.7 + 0.3 * var(--white, 1)) * 100%), #6fa8dc)`)。白の割合は 0.7 + 0.3 × 距離の明るさ (遠い雲でも 70% の白)。本体もこぶも同じ地なので重なっても色は変わらない。**opacity は使わない** (重なったところで色が変わらないように。持ち主の「重なっているところで色が違うのは違和感ある」)
   - 自分の雲 (`data-self`): 暖かい色 (`--cloud-fill` と地を `var(--cloud-self)`) に、ほんのりした光 (`box-shadow: 0 0 10px var(--cloud-self-glow)`)
   - 一言のある雲 (`data-word`): こぶの上 (右 18%・上 -2px) に小さな白い光の点 (`::after`、#ffffff・`0 0 4px 1px rgba(255, 255, 255, 0.9)`)
 
