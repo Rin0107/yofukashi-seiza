@@ -536,7 +536,7 @@ main {
   cursor: default;
   color: color-mix(in srgb, #121528 55%, #f2d9a0);
 }
-/* 「ひとことを消す」: 入力欄の上の行の右に、小さな文字のボタン (入力欄と ↑ はいつも同じ 1 行) */
+/* 「ひとことを消す」: 入力欄の上の行の右に、淡い枠の小さな丸 (.btn-quiet) (入力欄と ↑ はいつも同じ 1 行) */
 .word-tools {
   flex-basis: 100%;
   display: flex;
@@ -545,14 +545,14 @@ main {
 .word-form .word-clear {
   width: auto;
   height: auto;
-  border-radius: var(--r-pill);
   min-height: 2.75rem;
   padding: 0 12px;
-  border: 0;
-  background: none;
-  color: var(--muted);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink);
   font-size: 0.8rem;
-  text-decoration: underline;
+  font-weight: 400;
 }
 .word-error {
   order: -2;
@@ -576,9 +576,9 @@ main {
   color: #2a4a7a;
 }
 [data-sky="day"] .word-form .word-clear {
-  color: var(--day-muted);
-  background: none;
-  border: 0;
+  color: var(--day-ink);
+  border-color: rgba(255, 255, 255, 0.9);
+  background: transparent;
 }
 [data-sky="day"] .word-count {
   color: #0b1026;

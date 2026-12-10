@@ -78,7 +78,7 @@ export function WordForm({ word, onWord, onCare }: WordFormProps) {
       )}
       {word !== null && (
         <div className="word-tools">
-          <button type="button" className="word-clear" disabled={busy} onClick={() => void clear()}>
+          <button type="button" className="btn-quiet word-clear" disabled={busy} onClick={() => void clear()}>
             ひとことを消す
           </button>
         </div>
