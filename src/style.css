@@ -361,6 +361,8 @@ main {
   background: var(--day-glass);
   border-color: rgba(255, 255, 255, 0.95);
   color: var(--day-ink);
+  /* 雲は星より背が高いので、こぶの上に出るよう夜より高く浮かせる */
+  translate: -50% calc(-100% - 26px);
 }
 .bubble-meta {
   display: flex;
