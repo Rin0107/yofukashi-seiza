@@ -249,6 +249,7 @@ main {
 }
 [data-sky="day"] .sky-header {
   color: var(--day-ink);
+  background: linear-gradient(180deg, var(--day-top) 55%, transparent);
 }
 /* 雲 (見本 案 D の昼): 丸いこぶを重ねた 1 つの形、底は平ら。こぶ (::before) は本体と同じ不透明な地なので、重なっても色は変わらない */
 .cloud {
@@ -304,7 +305,10 @@ main {
   align-items: baseline;
   gap: 8px;
   padding: calc(8px + env(safe-area-inset-top)) calc(16px + 2.75rem) 0 16px;
+  padding-bottom: 24px;
   color: var(--ink);
+  background: linear-gradient(180deg, var(--sky-top) 55%, transparent);
+  pointer-events: none;
 }
 .sky-header p {
   margin: 0;
@@ -313,6 +317,7 @@ main {
 }
 .sky-header button {
   min-height: 2.75rem;
+  pointer-events: auto;
 }
 .sky-header [role="alert"] button {
   border: 0;
