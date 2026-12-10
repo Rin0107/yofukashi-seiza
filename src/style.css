@@ -6,10 +6,10 @@
   --ink: #e6e8f4;
   --muted: #9aa3c7;
   --gold: #f2d9a0;
-  --gold-glow: rgba(242, 217, 160, 0.35);
+  --gold-glow: rgba(242, 217, 160, 0.7);
   --on-gold: #121528;
   --self-star: #ffffff;
-  --self-glow: rgba(255, 255, 255, 0.45);
+  --self-glow: rgba(255, 255, 255, 0.85);
   --star-far: #9aa3c7;
   --glass: rgba(230, 232, 244, 0.12);
   --glass-line: rgba(230, 232, 244, 0.2);
