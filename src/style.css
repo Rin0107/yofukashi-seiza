@@ -171,12 +171,28 @@ main {
     filter: none;
   }
 }
+/* ほかの人の星は、それぞれの間合いでゆっくり瞬く (遅れは --twinkle)。明るさの opacity は使わない */
+@keyframes twinkle {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(0.55);
+  }
+}
+.star:not([data-self]):not([data-new]) {
+  animation: twinkle 5s ease-in-out var(--twinkle, 0s) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   [data-self],
   [data-self]::before {
     animation: none;
   }
   .star[data-new] {
+    animation: none;
+  }
+  .star:not([data-self]):not([data-new]) {
     animation: none;
   }
 }
@@ -204,7 +220,7 @@ main {
 }
 /* 雲 (見本 案 D の昼): 丸いこぶを重ねた 1 つの形、底は平ら。こぶ (::before) は本体と同じ不透明な地なので、重なっても色は変わらない */
 .cloud {
-  --cloud-fill: color-mix(in srgb, #fff calc(var(--white, 1) * 100%), #6fa8dc);
+  --cloud-fill: color-mix(in srgb, #fff calc((0.7 + 0.3 * var(--white, 1)) * 100%), #6fa8dc);
   position: absolute;
   left: 50%;
   top: 50%;
@@ -260,9 +276,22 @@ main {
 }
 .sky-header p {
   margin: 0;
+  flex: 1;
+  min-width: 0;
 }
 .sky-header button {
   min-height: 2.75rem;
+}
+.sky-header [role="alert"] button {
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  color: var(--on-gold);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0 14px;
+  margin-left: 6px;
 }
 /* 下の台: ◎ (上の右端に浮く) と一言の欄 (左右いっぱい) を縦に積む。台の空いたところは空のドラッグを通す */
 .dock {
@@ -468,7 +497,9 @@ main {
   font-weight: 700;
 }
 .word-form button:disabled {
-  opacity: 0.45;
+  opacity: 1;
+  cursor: default;
+  color: color-mix(in srgb, #121528 55%, #f2d9a0);
 }
 /* 「ひとことを消す」: 入力欄の上の行の右に、小さな文字のボタン (入力欄と ↑ はいつも同じ 1 行) */
 .word-tools {
@@ -646,6 +677,8 @@ main {
 .clock {
   font-size: 11px;
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 [data-sky="day"] .count-label,
 [data-sky="day"] .clock {
