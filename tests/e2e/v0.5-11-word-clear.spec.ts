@@ -3,6 +3,24 @@
 // 「ひとことを消す」は入力欄の上の行の右に、小さな文字のボタンで出す。入力欄と送るボタンはいつも同じ 1 行。
 import { expect, test } from "@playwright/test";
 
+// 後片付け (成功でも失敗でも): テストが置いた一言を本番に残さない。
+// 送り方は src/client.ts の stars.clearWord と同じ (DELETE /api/word、本文に合言葉 { key })。
+test.afterEach(async ({ page }) => {
+  await page
+    .evaluate(async () => {
+      const raw = localStorage.getItem("yofukashi-seiza:key");
+      const key: unknown = raw === null ? "" : JSON.parse(raw);
+      if (typeof key !== "string" || key === "") return;
+      await fetch("/api/word", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      }).catch(() => undefined);
+    })
+    .catch(() => undefined);
+});
+
 test.use({ viewport: { width: 360, height: 740 } });
 
 test("AC-1: 一言を置いたあとも、入力欄は 200px 以上で、送るボタンと同じ行。「ひとことを消す」は上の行", async ({
