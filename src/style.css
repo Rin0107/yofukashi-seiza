@@ -567,6 +567,16 @@ main {
   background: #fff8e1;
   color: #0b1026;
 }
+.word-limit {
+  flex-basis: 100%;
+  order: -1;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--gold);
+}
+[data-sky="day"] .word-limit {
+  color: var(--day-accent);
+}
 [data-sky="day"] .word-form {
   color: #0b1026;
 }
