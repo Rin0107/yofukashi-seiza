@@ -77,6 +77,12 @@ export const clockDateTime = (t: number) => {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 };
 const termsChanged = (e: unknown) => e instanceof ApiError && e.status === 403;
+/** 瞬きの遅れ (秒): id の文字コードの和を 50 で割った余りを 10 で割った値 (0.0〜4.9)。星ごとに間合いをずらす */
+const hashSeconds = (id: string): number => {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return (sum % 50) / 10;
+};
 
 export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = {}) {
   /** 規約が変わったときに呼ぶもの (いつも最新を。hello の effect を呼び直さないよう ref に置く)。 */
@@ -448,6 +454,7 @@ export function SkyScreen({ onTermsChanged }: { onTermsChanged?: () => void } = 
             transform: at(p),
           };
           if (day) style["--white"] = String(brightness(t));
+          if (!day && !isSelf) style["--twinkle"] = `-${hashSeconds(s.id).toFixed(1)}s`;
           return (
             <button
               key={s.id}

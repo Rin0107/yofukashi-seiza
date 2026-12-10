@@ -171,12 +171,28 @@ main {
     filter: none;
   }
 }
+/* ほかの人の星は、それぞれの間合いでゆっくり瞬く (遅れは --twinkle)。明るさの opacity は使わない */
+@keyframes twinkle {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(0.55);
+  }
+}
+.star:not([data-self]):not([data-new]) {
+  animation: twinkle 5s ease-in-out var(--twinkle, 0s) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   [data-self],
   [data-self]::before {
     animation: none;
   }
   .star[data-new] {
+    animation: none;
+  }
+  .star:not([data-self]):not([data-new]) {
     animation: none;
   }
 }
