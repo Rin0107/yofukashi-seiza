@@ -65,15 +65,30 @@ main {
 .consent button {
   min-height: 2.75rem;
 }
-.consent-docs {
-  display: flex;
-  gap: 0.5rem;
-}
 .consent .agree {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 2.75rem;
+}
+/* 同意の文の中の「利用規約」「プライバシーポリシー」: 丸いボタンでなく、文の中の金色のリンク
+   (上の地方のチップと形が同じで分かりにくかったため。持ち主の決定 2026-12-31) */
+.consent .agree .btn-quiet {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.consent .agree .btn-quiet:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 .consent input[type="checkbox"] {
   appearance: none;

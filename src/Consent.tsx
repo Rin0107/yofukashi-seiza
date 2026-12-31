@@ -1,4 +1,5 @@
 // 初めてのときの画面: 地方を自分で選び (選ばなければ「どこか」)、規約とポリシーに 1 回だけ同意する。
+// 「利用規約」「プライバシーポリシー」は同意の文の中の金色のリンク (押すと今までどおり LegalDialog で開く)。
 import { useRef, useState, type MouseEvent } from "react";
 import { myRegion, setAgreed, setMyRegion } from "./device";
 import { LegalDialog } from "./Legal";
@@ -13,6 +14,8 @@ export function Consent({ onDone }: { onDone: () => void }) {
   /** 規約・ポリシーを開いたボタン。閉じたらここへ焦点を戻す。 */
   const opener = useRef<HTMLButtonElement | null>(null);
   const openLegal = (kind: "terms" | "privacy", e: MouseEvent<HTMLButtonElement>) => {
+    // 同意の文の中にあるので、押してもチェックは切り替えない (規約を開くだけ)
+    e.preventDefault();
     opener.current = e.currentTarget;
     setLegal(kind);
   };
@@ -30,17 +33,18 @@ export function Consent({ onDone }: { onDone: () => void }) {
       <h1>夜ふかし星座</h1>
       <p>夜中に起きている誰かが、名前のない星になって灯ります。ログインはいりません。</p>
       <RegionPicker value={region} onChange={setRegion} />
-      <p className="consent-docs">
-        <button type="button" className="btn-quiet" onClick={(e) => openLegal("terms", e)}>
-          利用規約
-        </button>
-        <button type="button" className="btn-quiet" onClick={(e) => openLegal("privacy", e)}>
-          プライバシーポリシー
-        </button>
-      </p>
       <label className="agree">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreedBox(e.target.checked)} />{" "}
-        利用規約とプライバシーポリシーに同意する
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreedBox(e.target.checked)} />
+        <span>
+          <button type="button" className="btn-quiet" onClick={(e) => openLegal("terms", e)}>
+            利用規約
+          </button>
+          と
+          <button type="button" className="btn-quiet" onClick={(e) => openLegal("privacy", e)}>
+            プライバシーポリシー
+          </button>
+          に同意する
+        </span>
       </label>
       <button type="button" className="start" disabled={!agreed} onClick={start}>
         はじめる
