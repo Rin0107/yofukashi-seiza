@@ -1,0 +1,7 @@
+{
+  "devDependencies": {
+    "wrangler": "4.158.0"
+  },
+  "name": "yofukashi-seiza-deploy",
+  "private": true
+}
