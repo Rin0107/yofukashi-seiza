@@ -14,8 +14,6 @@ export function Consent({ onDone }: { onDone: () => void }) {
   /** 規約・ポリシーを開いたボタン。閉じたらここへ焦点を戻す。 */
   const opener = useRef<HTMLButtonElement | null>(null);
   const openLegal = (kind: "terms" | "privacy", e: MouseEvent<HTMLButtonElement>) => {
-    // 同意の文の中にあるので、押してもチェックは切り替えない (規約を開くだけ)
-    e.preventDefault();
     opener.current = e.currentTarget;
     setLegal(kind);
   };
@@ -33,7 +31,14 @@ export function Consent({ onDone }: { onDone: () => void }) {
       <h1>夜ふかし星座</h1>
       <p>夜中に起きている誰かが、名前のない星になって灯ります。ログインはいりません。</p>
       <RegionPicker value={region} onChange={setRegion} />
-      <label className="agree">
+      {/* 文の中の規約・ポリシーを押しても、チェックは切り替えない (開くだけ)。
+          label が働く前に止めるため、捕まえる段 (capture) で既定の動きを止める */}
+      <label
+        className="agree"
+        onClickCapture={(e) => {
+          if (e.target instanceof HTMLButtonElement) e.preventDefault();
+        }}
+      >
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreedBox(e.target.checked)} />
         <span>
           <button type="button" className="btn-quiet" onClick={(e) => openLegal("terms", e)}>
