@@ -39,7 +39,13 @@ export function Consent({ onDone }: { onDone: () => void }) {
           if (e.target instanceof HTMLButtonElement) e.preventDefault();
         }}
       >
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreedBox(e.target.checked)} />
+        {/* 文の中のボタンで読み上げの名前に隙間が入らないよう、名前は 1 つの文で持つ */}
+        <input
+          type="checkbox"
+          aria-label="利用規約とプライバシーポリシーに同意する"
+          checked={agreed}
+          onChange={(e) => setAgreedBox(e.target.checked)}
+        />
         <span>
           <button type="button" className="btn-quiet" onClick={(e) => openLegal("terms", e)}>
             利用規約
